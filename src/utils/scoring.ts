@@ -1,0 +1,118 @@
+/**
+ * Scoring & Assessment Engine for SAMI GABOL — FINAL SKILLS ASSESSMENT
+ */
+
+import { EXAM_QUESTIONS } from '../data/questions';
+import { ExamResult, OptionKey, Subject, SubjectResult } from '../types';
+
+export function getPerformanceFeedback(percentage: number): string {
+  if (percentage >= 90) {
+    return 'Excellent performance!';
+  } else if (percentage >= 80) {
+    return 'Great job! Strong understanding.';
+  } else if (percentage >= 70) {
+    return 'Good work! A little more practice can make your skills stronger.';
+  } else if (percentage >= 60) {
+    return 'Fair performance. Review the core concepts.';
+  } else {
+    return 'Keep practicing. Focus on the fundamental concepts.';
+  }
+}
+
+export function evaluateExam(
+  studentName: string,
+  answers: Record<number, OptionKey> = {}
+): ExamResult {
+  const trimmedName = (studentName || 'Student').trim();
+
+  let totalScore = 0;
+  let correctCount = 0;
+  let incorrectCount = 0;
+  let unansweredCount = 0;
+
+  const subjectStats: Record<Subject, { score: number; total: number; correct: number; incorrect: number; unanswered: number }> = {
+    HTML: { score: 0, total: 0, correct: 0, incorrect: 0, unanswered: 0 },
+    CSS: { score: 0, total: 0, correct: 0, incorrect: 0, unanswered: 0 },
+    Excel: { score: 0, total: 0, correct: 0, incorrect: 0, unanswered: 0 },
+  };
+
+  const validOptions = new Set<OptionKey>(['A', 'B', 'C', 'D']);
+
+  for (const q of EXAM_QUESTIONS) {
+    const sub = q.subject;
+    subjectStats[sub].total += 1;
+
+    const studentAnswer = answers[q.id];
+
+    if (!studentAnswer || !validOptions.has(studentAnswer)) {
+      unansweredCount += 1;
+      subjectStats[sub].unanswered += 1;
+    } else if (studentAnswer === q.correctAnswer) {
+      totalScore += 1;
+      correctCount += 1;
+      subjectStats[sub].score += 1;
+      subjectStats[sub].correct += 1;
+    } else {
+      incorrectCount += 1;
+      subjectStats[sub].incorrect += 1;
+    }
+  }
+
+  const rawPercentage = (totalScore / EXAM_QUESTIONS.length) * 100;
+  const percentage = Math.round(rawPercentage * 100) / 100;
+
+  const subjectNames: Record<Subject, string> = {
+    HTML: 'HTML',
+    CSS: 'Basic CSS',
+    Excel: 'Microsoft Excel',
+  };
+
+  const subjectBreakdown: Record<Subject, SubjectResult> = {
+    HTML: {
+      subject: 'HTML',
+      displayName: subjectNames.HTML,
+      score: subjectStats.HTML.score,
+      total: subjectStats.HTML.total,
+      percentage: Math.round((subjectStats.HTML.score / subjectStats.HTML.total) * 100 * 100) / 100,
+      correctCount: subjectStats.HTML.correct,
+      incorrectCount: subjectStats.HTML.incorrect,
+      unansweredCount: subjectStats.HTML.unanswered,
+    },
+    CSS: {
+      subject: 'CSS',
+      displayName: subjectNames.CSS,
+      score: subjectStats.CSS.score,
+      total: subjectStats.CSS.total,
+      percentage: Math.round((subjectStats.CSS.score / subjectStats.CSS.total) * 100 * 100) / 100,
+      correctCount: subjectStats.CSS.correct,
+      incorrectCount: subjectStats.CSS.incorrect,
+      unansweredCount: subjectStats.CSS.unanswered,
+    },
+    Excel: {
+      subject: 'Excel',
+      displayName: subjectNames.Excel,
+      score: subjectStats.Excel.score,
+      total: subjectStats.Excel.total,
+      percentage: Math.round((subjectStats.Excel.score / subjectStats.Excel.total) * 100 * 100) / 100,
+      correctCount: subjectStats.Excel.correct,
+      incorrectCount: subjectStats.Excel.incorrect,
+      unansweredCount: subjectStats.Excel.unanswered,
+    },
+  };
+
+  const attemptId = 'SG-' + Math.random().toString(36).substring(2, 9).toUpperCase();
+
+  return {
+    studentName: trimmedName,
+    totalScore,
+    maxScore: EXAM_QUESTIONS.length,
+    percentage,
+    correctCount,
+    incorrectCount,
+    unansweredCount,
+    subjectBreakdown,
+    performanceFeedback: getPerformanceFeedback(percentage),
+    submittedAt: new Date().toISOString(),
+    attemptId,
+  };
+}

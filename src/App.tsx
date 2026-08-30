@@ -1,0 +1,419 @@
+/**
+ * @license
+ * SAMI GABOL — FINAL SKILLS ASSESSMENT
+ * Production Examination Portal
+ */
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { Navbar } from './components/layout/Navbar';
+import { Footer } from './components/layout/Footer';
+import { LandingView } from './components/landing/LandingView';
+import { NameEntryView } from './components/entry/NameEntryView';
+import { InstructionsView } from './components/instructions/InstructionsView';
+import { ExamView } from './components/quiz/ExamView';
+import { ReviewPanel } from './components/review/ReviewPanel';
+import { ResultsDashboard } from './components/results/ResultsDashboard';
+import { SubmitDialog } from './components/quiz/SubmitDialog';
+import { ResetDialog } from './components/quiz/ResetDialog';
+import { SessionRecoveryPrompt } from './components/common/SessionRecoveryPrompt';
+import { ClientQuestion, ExamResult, ExamViewMode, OptionKey } from './types';
+import { getClientQuestions } from './data/questions';
+import { evaluateExam } from './utils/scoring';
+
+const SESSION_STORAGE_KEY = 'sg_final_skills_assessment_v1';
+
+interface SavedSessionData {
+  studentName: string;
+  answers: Record<number, OptionKey>;
+  currentIndex: number;
+  view: ExamViewMode;
+  questionTimers?: Record<number, number>;
+  lockedQuestions?: Record<number, boolean>;
+  updatedAt: number;
+}
+
+export default function App() {
+  const [questions, setQuestions] = useState<ClientQuestion[]>(() => getClientQuestions());
+  const [currentView, setCurrentView] = useState<ExamViewMode>('landing');
+  const [studentName, setStudentName] = useState<string>('');
+  const [answers, setAnswers] = useState<Record<number, OptionKey>>({});
+  const [currentIndex, setCurrentIndex] = useState<number>(0);
+  const [result, setResult] = useState<ExamResult | null>(null);
+
+  // Per-question 99-second timers & locked states
+  const [questionTimers, setQuestionTimers] = useState<Record<number, number>>(() => {
+    const initial: Record<number, number> = {};
+    for (let i = 1; i <= 60; i++) {
+      initial[i] = 99;
+    }
+    return initial;
+  });
+  const [lockedQuestions, setLockedQuestions] = useState<Record<number, boolean>>({});
+
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState<boolean>(false);
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState<boolean>(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+
+  const [savedSession, setSavedSession] = useState<SavedSessionData | null>(null);
+
+  // 1. Fetch questions on mount (or rely on instant fallback)
+  useEffect(() => {
+    async function loadQuestions() {
+      try {
+        const res = await fetch('/api/questions');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.questions && Array.isArray(data.questions) && data.questions.length === 60) {
+            setQuestions(data.questions);
+          }
+        }
+      } catch (err) {
+        console.warn('Using client-bundled questions data:', err);
+      }
+    }
+    loadQuestions();
+  }, []);
+
+  // 2. Check for unfinished session on initial mount
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (raw) {
+        const parsed: SavedSessionData = JSON.parse(raw);
+        if (parsed && parsed.studentName && ['exam', 'review', 'instructions'].includes(parsed.view)) {
+          setSavedSession(parsed);
+        }
+      }
+    } catch (e) {
+      console.warn('Session recovery read error:', e);
+    }
+  }, []);
+
+  // 3. Sync state to sessionStorage during active exam
+  useEffect(() => {
+    if (['exam', 'review', 'instructions'].includes(currentView) && studentName) {
+      try {
+        const sessionData: SavedSessionData = {
+          studentName,
+          answers,
+          currentIndex,
+          view: currentView,
+          questionTimers,
+          lockedQuestions,
+          updatedAt: Date.now(),
+        };
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
+      } catch (e) {
+        console.warn('Session save error:', e);
+      }
+    }
+  }, [currentView, studentName, answers, currentIndex, questionTimers, lockedQuestions]);
+
+  // Session Recovery Handlers
+  const handleContinueSavedSession = () => {
+    if (!savedSession) return;
+    setStudentName(savedSession.studentName);
+    setAnswers(savedSession.answers || {});
+    setCurrentIndex(savedSession.currentIndex || 0);
+    if (savedSession.questionTimers) {
+      setQuestionTimers(savedSession.questionTimers);
+    }
+    if (savedSession.lockedQuestions) {
+      setLockedQuestions(savedSession.lockedQuestions);
+    }
+    setCurrentView(savedSession.view === 'instructions' ? 'exam' : savedSession.view);
+    setSavedSession(null);
+  };
+
+  const handleDiscardSavedSession = () => {
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setSavedSession(null);
+  };
+
+  // Option selection handler (prevent selection if question is locked)
+  const handleSelectOption = useCallback((questionId: number, optionKey: OptionKey) => {
+    setLockedQuestions((currLocked) => {
+      if (currLocked[questionId]) {
+        return currLocked; // Locked, cannot modify
+      }
+      setAnswers((prev) => ({
+        ...prev,
+        [questionId]: optionKey,
+      }));
+      return currLocked;
+    });
+  }, []);
+
+  // Timer Tick handler
+  const handleTickQuestionTimer = useCallback((questionId: number, newRemaining: number) => {
+    setQuestionTimers((prev) => {
+      if (prev[questionId] === newRemaining) return prev;
+      return {
+        ...prev,
+        [questionId]: newRemaining,
+      };
+    });
+  }, []);
+
+  // Lock Question handler (called when timer reaches 0)
+  const handleLockQuestion = useCallback((questionId: number) => {
+    setLockedQuestions((prev) => {
+      if (prev[questionId]) return prev;
+      return {
+        ...prev,
+        [questionId]: true,
+      };
+    });
+    setQuestionTimers((prev) => ({
+      ...prev,
+      [questionId]: 0,
+    }));
+  }, []);
+
+  // View transition handlers
+  const handleStartExamFlow = () => {
+    setCurrentView('name-entry');
+  };
+
+  const handleNameContinue = (name: string, _accessKey?: string) => {
+    setStudentName(name);
+    setCurrentView('instructions');
+  };
+
+  const handleBeginExam = () => {
+    setCurrentView('exam');
+  };
+
+  const handleNavigateQuestion = (index: number) => {
+    if (index >= 0 && index < questions.length) {
+      setCurrentIndex(index);
+      if (currentView !== 'exam') {
+        setCurrentView('exam');
+      }
+    }
+  };
+
+  const handleOpenReview = () => {
+    setCurrentView('review');
+  };
+
+  const handleContinueReviewing = () => {
+    setCurrentView('exam');
+  };
+
+  const handleRequestSubmit = () => {
+    setIsSubmitDialogOpen(true);
+  };
+
+  // Authoritative Exam Submission
+  const handleConfirmSubmit = async () => {
+    setIsSubmitting(true);
+    setSubmissionError(null);
+
+    try {
+      // 1. Try server-side authoritative evaluation
+      const response = await fetch('/api/submit-exam', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentName: studentName.trim(),
+          answers,
+          attemptToken: Date.now().toString(),
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.result) {
+          setResult(data.result);
+          setIsSubmitDialogOpen(false);
+          setCurrentView('results');
+          try {
+            sessionStorage.removeItem(SESSION_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+          return;
+        }
+      }
+
+      // 2. Fallback to client-side scoring if server endpoint unavailable
+      const evaluated = evaluateExam(studentName.trim(), answers);
+      setResult(evaluated);
+      setIsSubmitDialogOpen(false);
+      setCurrentView('results');
+      try {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    } catch (error) {
+      console.warn('Network error, falling back to secure client evaluation:', error);
+      const evaluated = evaluateExam(studentName.trim(), answers);
+      setResult(evaluated);
+      setIsSubmitDialogOpen(false);
+      setCurrentView('results');
+      try {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Reset / Retake exam handlers
+  const handleRetakeExam = () => {
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const freshTimers: Record<number, number> = {};
+    for (let i = 1; i <= 60; i++) {
+      freshTimers[i] = 99;
+    }
+    setQuestionTimers(freshTimers);
+    setLockedQuestions({});
+    setAnswers({});
+    setCurrentIndex(0);
+    setResult(null);
+    setCurrentView('landing');
+  };
+
+  const handleConfirmReset = () => {
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const freshTimers: Record<number, number> = {};
+    for (let i = 1; i <= 60; i++) {
+      freshTimers[i] = 99;
+    }
+    setQuestionTimers(freshTimers);
+    setLockedQuestions({});
+    setAnswers({});
+    setCurrentIndex(0);
+    setResult(null);
+    setIsResetDialogOpen(false);
+    setCurrentView('landing');
+  };
+
+  const answeredCount = Object.keys(answers).length;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#090D0B] text-[#E2E8F0] selection:bg-emerald-500/30 selection:text-emerald-200">
+      {/* Navbar */}
+      <Navbar
+        currentView={currentView}
+        studentName={studentName}
+        answeredCount={answeredCount}
+        totalQuestions={questions.length}
+        onNavigateToReview={currentView === 'exam' ? handleOpenReview : undefined}
+        onResetExam={
+          ['exam', 'review'].includes(currentView)
+            ? () => setIsResetDialogOpen(true)
+            : undefined
+        }
+      />
+
+      {/* Main Content Area */}
+      <div className="flex-1">
+        {/* Unfinished session recovery banner if on landing */}
+        {currentView === 'landing' && savedSession && (
+          <div className="px-4 pt-6">
+            <SessionRecoveryPrompt
+              savedStudentName={savedSession.studentName}
+              savedAnsweredCount={Object.keys(savedSession.answers || {}).length}
+              totalQuestions={questions.length}
+              onContinueSession={handleContinueSavedSession}
+              onDiscardSession={handleDiscardSavedSession}
+            />
+          </div>
+        )}
+
+        {/* View Switcher */}
+        {currentView === 'landing' && (
+          <LandingView onStartExam={handleStartExamFlow} />
+        )}
+
+        {currentView === 'name-entry' && (
+          <NameEntryView
+            initialName={studentName}
+            onContinue={handleNameContinue}
+            onBack={() => setCurrentView('landing')}
+          />
+        )}
+
+        {currentView === 'instructions' && (
+          <InstructionsView
+            studentName={studentName}
+            onBeginExam={handleBeginExam}
+            onChangeName={() => setCurrentView('name-entry')}
+          />
+        )}
+
+        {currentView === 'exam' && (
+          <ExamView
+            studentName={studentName}
+            questions={questions}
+            answers={answers}
+            currentIndex={currentIndex}
+            questionTimers={questionTimers}
+            lockedQuestions={lockedQuestions}
+            onSelectOption={handleSelectOption}
+            onNavigateQuestion={handleNavigateQuestion}
+            onOpenReview={handleOpenReview}
+            onRequestSubmit={handleRequestSubmit}
+            onTickQuestionTimer={handleTickQuestionTimer}
+            onLockQuestion={handleLockQuestion}
+          />
+        )}
+
+        {currentView === 'review' && (
+          <ReviewPanel
+            studentName={studentName}
+            questions={questions}
+            answers={answers}
+            lockedQuestions={lockedQuestions}
+            onJumpToQuestion={handleNavigateQuestion}
+            onContinueReviewing={handleContinueReviewing}
+            onRequestSubmit={handleRequestSubmit}
+          />
+        )}
+
+        {currentView === 'results' && result && (
+          <ResultsDashboard result={result} onRetakeExam={handleRetakeExam} />
+        )}
+      </div>
+
+      {/* Footer */}
+      <Footer />
+
+      {/* Submit Confirmation Dialog */}
+      <SubmitDialog
+        isOpen={isSubmitDialogOpen}
+        studentName={studentName}
+        totalQuestions={questions.length}
+        answeredCount={answeredCount}
+        isSubmitting={isSubmitting}
+        onCancel={() => setIsSubmitDialogOpen(false)}
+        onConfirmSubmit={handleConfirmSubmit}
+      />
+
+      {/* Reset / Quit Exam Dialog */}
+      <ResetDialog
+        isOpen={isResetDialogOpen}
+        onCancel={() => setIsResetDialogOpen(false)}
+        onConfirmReset={handleConfirmReset}
+      />
+    </div>
+  );
+}
