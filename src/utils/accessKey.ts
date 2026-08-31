@@ -4,30 +4,20 @@
  * Exam Access Key Authentication & Validation
  */
 
-// Authorized Exam Access Passcodes (Case-Insensitive)
+// Authorized Exam Access Passcode (ONLY Sami0124)
 export const VALID_ACCESS_KEYS = [
-  'SAMIGABOL',
-  'SAMI2026',
-  'SAMI-GABOL-2026',
-  'SG2026',
-  'SG-FINAL-2026',
-  'GABOL2026',
-  'EXAM2026',
+  'Sami0124',
 ];
 
-export const PRIMARY_ACCESS_KEY = 'SAMIGABOL';
+export const PRIMARY_ACCESS_KEY = 'Sami0124';
 
 /**
- * Normalizes and validates the candidate entered access key
+ * Strictly validates the candidate entered access key against Sami0124 only
  */
 export function validateAccessKey(enteredKey: string): boolean {
   if (!enteredKey || typeof enteredKey !== 'string') return false;
   
-  // Strip spaces, dashes, and convert to uppercase for robust matching
-  const cleaned = enteredKey.trim().toUpperCase().replace(/[\s-_]/g, '');
-  
-  return VALID_ACCESS_KEYS.some((valid) => {
-    const cleanedValid = valid.toUpperCase().replace(/[\s-_]/g, '');
-    return cleaned === cleanedValid;
-  });
+  // Clean whitespace and compare strictly with Sami0124 (case-insensitive)
+  const cleaned = enteredKey.trim().toUpperCase();
+  return cleaned === 'SAMI0124';
 }

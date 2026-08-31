@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { User, ArrowRight, AlertCircle, ArrowLeft, Shield, KeyRound, Eye, EyeOff, Lock, CheckCircle2, HelpCircle, Sparkles } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { validateAccessKey, PRIMARY_ACCESS_KEY } from '../../utils/accessKey';
+import { User, ArrowRight, AlertCircle, ArrowLeft, Shield, KeyRound, Eye, EyeOff, Lock } from 'lucide-react';
+import { motion } from 'motion/react';
+import { validateAccessKey } from '../../utils/accessKey';
 
 interface NameEntryViewProps {
   initialName?: string;
@@ -20,7 +20,6 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
   const [nameError, setNameError] = useState<string | null>(null);
   const [keyError, setKeyError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
-  const [showHintModal, setShowHintModal] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,13 +40,13 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
       setNameError(null);
     }
 
-    // 2. Validate Access Key / Passcode
+    // 2. Validate Access Key / Passcode (STRICTLY Sami0124)
     const trimmedKey = accessKey.trim();
     if (!trimmedKey) {
-      setKeyError('Quiz start karne ke liye Access Key lazmi hai.');
+      setKeyError('Quiz start karne ke liye Instructor Access Key enter karein.');
       hasError = true;
     } else if (!validateAccessKey(trimmedKey)) {
-      setKeyError('Ghalat Access Key! Quiz start karne ke liye sahi Access Key enter karein.');
+      setKeyError('Ghalat Access Key! Sirf Sir Sami Gabol ki di hui authorized key se open hoga.');
       hasError = true;
     } else {
       setKeyError(null);
@@ -55,7 +54,7 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
 
     if (hasError) return;
 
-    // Optional server verification verification step
+    // Optional server verification step
     setIsVerifying(true);
     try {
       const res = await fetch('/api/verify-access-key', {
@@ -66,14 +65,14 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
 
       if (!res.ok) {
         const data = await res.json();
-        setKeyError(data.error || 'Ghalat Access Key! Sir Sami Gabol se valid key hasil karein.');
+        setKeyError(data.error || 'Ghalat Access Key! Sahi key sirf Sir Sami Gabol se hasil karein.');
         setIsVerifying(false);
         return;
       }
     } catch {
       // Fallback to client validateAccessKey
       if (!validateAccessKey(trimmedKey)) {
-        setKeyError('Ghalat Access Key! Sahi Access Key enter karein.');
+        setKeyError('Ghalat Access Key! Sahi key sirf Sir Sami Gabol se hasil karein.');
         setIsVerifying(false);
         return;
       }
@@ -111,21 +110,17 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
               <Lock className="h-6 w-6" />
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowHintModal(!showHintModal)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#23352B] bg-[#0A100D] px-2.5 py-1 text-[11px] font-medium text-slate-400 hover:text-emerald-400 hover:border-emerald-500/40 transition-colors cursor-pointer"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-              <span>Access Key Info</span>
-            </button>
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#23352B] bg-[#0A100D] px-2.5 py-1 text-[11px] font-medium text-slate-400">
+              <Shield className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Restricted Access</span>
+            </div>
           </div>
 
           <h2 className="text-xl sm:text-2xl font-extrabold text-slate-100 uppercase tracking-tight">
-            Candidate Verification & Access Gate
+            Candidate Verification
           </h2>
           <p className="mt-1.5 text-xs sm:text-sm text-slate-400">
-            Quiz start karne ke liye apna naam aur authorized <strong>Exam Access Key</strong> enter karein.
+            Quiz start karne ke liye apna naam aur Sir Sami Gabol ka authorized passcode enter karein.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
@@ -175,9 +170,9 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
                   htmlFor="exam-access-key-input"
                   className="block text-xs font-semibold uppercase tracking-wider text-slate-300"
                 >
-                  Exam Access Key / Passcode <span className="text-emerald-400">*</span>
+                  Instructor Access Key <span className="text-emerald-400">*</span>
                 </label>
-                <span className="text-[10px] text-slate-500">Provided by Instructor</span>
+                <span className="text-[10px] text-slate-500">Only by Sir Sami Gabol</span>
               </div>
 
               <div className="relative">
@@ -190,7 +185,7 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
                     setAccessKey(e.target.value);
                     if (keyError) setKeyError(null);
                   }}
-                  placeholder="Enter Secret Access Key..."
+                  placeholder="Enter Secret Key..."
                   required
                   className={`w-full rounded-xl border bg-[#080D0A] pl-10 pr-11 py-3 text-sm font-mono text-slate-100 placeholder-slate-600 transition-all focus:outline-none focus:ring-2 ${
                     keyError
@@ -215,7 +210,7 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
                   <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
                   <div>
                     <strong className="block text-rose-200 font-semibold">{keyError}</strong>
-                    <span className="text-[11px] text-rose-400/90">Sahi Access Key Sir Sami Gabol se hasil karein.</span>
+                    <span className="text-[11px] text-rose-400/90">Sir Sami Gabol se password lagwayein.</span>
                   </div>
                 </div>
               )}
@@ -249,52 +244,8 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
             <span className="font-mono text-emerald-500/80">Sami Gabol Assessment</span>
           </div>
         </div>
-
-        {/* Modal / Dialog showing the default instructor key for convenience */}
-        <AnimatePresence>
-          {showHintModal && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              className="mt-4 rounded-2xl border border-emerald-500/30 bg-[#0E1A13] p-4 text-xs text-slate-300 shadow-xl"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2 font-bold text-emerald-300">
-                  <Sparkles className="h-4 w-4 text-emerald-400" />
-                  <span>Exam Passcode Key Instructions:</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowHintModal(false)}
-                  className="text-slate-400 hover:text-white text-xs font-mono"
-                >
-                  ✕ Close
-                </button>
-              </div>
-              <p className="mt-1.5 text-slate-300">
-                Har student ko quiz start karne se pehle official Access Key enter karna zaroori hai.
-              </p>
-              <div className="mt-2.5 flex items-center gap-2 bg-[#080D0A] p-2 rounded-xl border border-emerald-500/20">
-                <span className="text-slate-400 font-mono text-[11px]">Primary Access Key:</span>
-                <code className="px-2 py-0.5 rounded bg-emerald-500/20 font-mono font-bold text-emerald-300 text-xs border border-emerald-500/30 select-all">
-                  {PRIMARY_ACCESS_KEY}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccessKey(PRIMARY_ACCESS_KEY);
-                    setShowHintModal(false);
-                  }}
-                  className="ml-auto text-[10px] font-bold text-emerald-400 hover:underline cursor-pointer"
-                >
-                  Auto-Fill Key
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </motion.div>
     </div>
   );
 };
+

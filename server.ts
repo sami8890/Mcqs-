@@ -46,14 +46,13 @@ async function startServer() {
         });
       }
 
-      const validKeys = ['SAMIGABOL', 'SAMI2026', 'SAMI-GABOL-2026', 'SG2026', 'SG-FINAL-2026', 'GABOL2026', 'EXAM2026'];
-      const cleaned = accessKey.trim().toUpperCase().replace(/[\s-_]/g, '');
-      const isValid = validKeys.some((k) => k.replace(/[\s-_]/g, '') === cleaned);
+      const cleaned = accessKey.trim().toUpperCase();
+      const isValid = cleaned === 'SAMI0124';
 
       if (!isValid) {
         return res.status(401).json({
           valid: false,
-          error: 'Ghalat Access Key! Quiz start karne ke liye sahi Access Key darj karein.',
+          error: 'Ghalat Access Key! Sirf authorized key (Sami0124) se access mumkin hai.',
         });
       }
 
