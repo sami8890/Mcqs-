@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Award, CheckCircle2, XCircle, HelpCircle, Printer, RotateCcw, ShieldCheck, Sparkles, TrendingUp, Calendar, User, FileText, Download } from 'lucide-react';
+import { Award, CheckCircle2, XCircle, HelpCircle, Printer, RotateCcw, ShieldCheck, Sparkles, TrendingUp, Calendar, User, FileText, Download, Eye, LogOut } from 'lucide-react';
 import { motion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { ExamResult, Subject } from '../../types';
 import { CertificateModal } from '../certificate/CertificateModal';
+import { WrongQuestionsModal } from './WrongQuestionsModal';
 
 interface ResultsDashboardProps {
   result: ExamResult;
@@ -15,8 +16,10 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   onRetakeExam,
 }) => {
   const [isCertificateOpen, setIsCertificateOpen] = useState(false);
+  const [isWrongQuestionsOpen, setIsWrongQuestionsOpen] = useState(false);
 
   const isEligibleForCertificate = result.percentage >= 60;
+  const mistakesCount = (result.incorrectCount || 0) + (result.unansweredCount || 0);
 
   useEffect(() => {
     // Fire confetti for scores 60% and above
@@ -160,9 +163,14 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                 </p>
               </div>
 
-              {/* 3 Quick Metric Boxes */}
+              {/* 3 Quick Metric Boxes (Clickable to review) */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-xl border border-emerald-500/30 bg-[#080E0A] p-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => setIsWrongQuestionsOpen(true)}
+                  className="rounded-xl border border-emerald-500/30 bg-[#080E0A] p-3 text-center transition-all hover:bg-emerald-500/10 cursor-pointer"
+                  title="Click to view question review"
+                >
                   <div className="flex items-center justify-center gap-1 text-emerald-400 mb-1">
                     <CheckCircle2 className="h-4 w-4" />
                     <span className="text-[11px] font-bold uppercase">Correct</span>
@@ -170,27 +178,37 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                   <span className="text-xl font-extrabold text-emerald-400 font-mono">
                     {result.correctCount}
                   </span>
-                </div>
+                </button>
 
-                <div className="rounded-xl border border-rose-500/30 bg-[#080E0A] p-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => setIsWrongQuestionsOpen(true)}
+                  className="rounded-xl border border-rose-500/30 bg-[#080E0A] p-3 text-center transition-all hover:bg-rose-500/10 cursor-pointer group"
+                  title="Click to view mistakes"
+                >
                   <div className="flex items-center justify-center gap-1 text-rose-400 mb-1">
-                    <XCircle className="h-4 w-4" />
+                    <XCircle className="h-4 w-4 group-hover:scale-110 transition-transform" />
                     <span className="text-[11px] font-bold uppercase">Incorrect</span>
                   </div>
                   <span className="text-xl font-extrabold text-rose-400 font-mono">
                     {result.incorrectCount}
                   </span>
-                </div>
+                </button>
 
-                <div className="rounded-xl border border-slate-700/60 bg-[#080E0A] p-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => setIsWrongQuestionsOpen(true)}
+                  className="rounded-xl border border-slate-700/60 bg-[#080E0A] p-3 text-center transition-all hover:bg-slate-700/20 cursor-pointer group"
+                  title="Click to view unanswered questions"
+                >
                   <div className="flex items-center justify-center gap-1 text-slate-400 mb-1">
-                    <HelpCircle className="h-4 w-4" />
+                    <HelpCircle className="h-4 w-4 group-hover:scale-110 transition-transform" />
                     <span className="text-[11px] font-bold uppercase">Empty</span>
                   </div>
                   <span className="text-xl font-extrabold text-slate-400 font-mono">
                     {result.unansweredCount}
                   </span>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -274,37 +292,54 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
 
         {/* Action Controls Bar */}
         <div className="no-print flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            {/* View Wrong / All Questions Button */}
             <button
-              id="print-certificate-btn"
+              id="review-wrong-questions-btn"
               type="button"
-              onClick={handlePrint}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#22352B] bg-[#0E1612] px-6 py-3.5 text-xs sm:text-sm font-bold text-slate-200 hover:bg-[#15221B] hover:text-white transition-all cursor-pointer"
+              onClick={() => setIsWrongQuestionsOpen(true)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-5 py-3.5 text-xs sm:text-sm font-bold text-rose-300 hover:bg-rose-500/20 shadow-sm transition-all cursor-pointer"
             >
-              <Printer className="h-4 w-4" />
-              <span>PRINT TRANSCRIPT</span>
+              <Eye className="h-4 w-4 text-rose-400" />
+              <span>
+                {mistakesCount > 0
+                  ? `CHECK WRONG QUESTIONS (${mistakesCount})`
+                  : 'REVIEW ALL QUESTIONS (60)'}
+              </span>
             </button>
 
             {isEligibleForCertificate && (
               <button
                 type="button"
                 onClick={() => setIsCertificateOpen(true)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-6 py-3.5 text-xs sm:text-sm font-bold text-emerald-300 hover:bg-emerald-500/20 transition-all cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3.5 text-xs sm:text-sm font-bold text-emerald-300 hover:bg-emerald-500/25 shadow-sm transition-all cursor-pointer"
               >
-                <Award className="h-4 w-4" />
+                <Award className="h-4 w-4 text-emerald-400" />
                 <span>OFFICIAL CERTIFICATE</span>
               </button>
             )}
+
+            <button
+              id="print-certificate-btn"
+              type="button"
+              onClick={handlePrint}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#22352B] bg-[#0E1612] px-5 py-3.5 text-xs sm:text-sm font-bold text-slate-200 hover:bg-[#15221B] hover:text-white transition-all cursor-pointer"
+            >
+              <Printer className="h-4 w-4" />
+              <span>PRINT TRANSCRIPT</span>
+            </button>
           </div>
 
+          {/* Secondary Exit / New Candidate Session Button */}
           <button
             id="retake-exam-btn"
             type="button"
             onClick={onRetakeExam}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-7 py-3.5 text-xs sm:text-sm font-bold text-[#06120B] shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 active:scale-[0.99] transition-all cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#2A3F33] bg-[#0A120E] px-5 py-3.5 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white hover:bg-[#14231B] transition-all cursor-pointer"
+            title="Start fresh exam session for another student"
           >
-            <RotateCcw className="h-4 w-4" />
-            <span>START NEW EXAM</span>
+            <LogOut className="h-4 w-4" />
+            <span>EXIT / NEW CANDIDATE</span>
           </button>
         </div>
       </motion.div>
@@ -314,6 +349,14 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
         isOpen={isCertificateOpen}
         onClose={() => setIsCertificateOpen(false)}
         result={result}
+      />
+
+      {/* Wrong Questions & Answer Review Modal */}
+      <WrongQuestionsModal
+        isOpen={isWrongQuestionsOpen}
+        onClose={() => setIsWrongQuestionsOpen(false)}
+        questionReviews={result.questionReviews || []}
+        studentName={result.studentName}
       />
     </div>
   );

@@ -40,6 +40,17 @@ export interface SubjectResult {
   unansweredCount: number;
 }
 
+export interface QuestionReviewItem {
+  id: number;
+  subject: Subject;
+  question: string;
+  options: Option[];
+  studentAnswer: OptionKey | null;
+  correctAnswer: OptionKey;
+  isCorrect: boolean;
+  status: 'correct' | 'incorrect' | 'unanswered';
+}
+
 export interface ExamResult {
   studentName: string;
   totalScore: number;
@@ -52,6 +63,7 @@ export interface ExamResult {
   performanceFeedback: string;
   submittedAt: string;
   attemptId: string;
+  questionReviews: QuestionReviewItem[];
 }
 
 export type ExamViewMode = 'landing' | 'name-entry' | 'instructions' | 'exam' | 'review' | 'results';

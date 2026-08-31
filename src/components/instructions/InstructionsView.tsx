@@ -90,13 +90,13 @@ export const InstructionsView: React.FC<InstructionsViewProps> = ({
           </div>
 
           {/* 99-Second Timer Warning Card */}
-          <div className="mt-6 flex items-start gap-3 rounded-xl bg-amber-500/10 p-3.5 border border-amber-500/30 text-amber-200 text-xs">
+          <div className="mt-6 flex items-start gap-3 rounded-xl bg-amber-500/10 p-3.5 border border-amber-500/30 text-amber-300 text-xs">
             <Clock className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold block text-amber-300 mb-0.5">
                 Important Timer Rule: 99 Seconds Per Question
               </span>
-              <span>
+              <span className="text-slate-300">
                 Har question par 99 seconds ka countdown timer chalega. Agar timer 00:00 ho gaya toh question lock ho jayega aur answer dobara tick ya change nahi ho sakega.
               </span>
             </div>
@@ -108,16 +108,25 @@ export const InstructionsView: React.FC<InstructionsViewProps> = ({
               Subject Distribution
             </h3>
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between py-1 border-b border-[#18261E]">
-                <span className="font-semibold text-amber-300">1. HTML</span>
+              <div className="flex items-center justify-between py-1.5 border-b border-[#18261E]">
+                <div className="flex items-center gap-2">
+                  <span className="inline-block h-2 w-2 rounded-full bg-amber-400" />
+                  <span className="font-bold text-amber-400">1. HTML</span>
+                </div>
                 <span className="text-slate-300 font-mono">20 Questions (Marks: 20)</span>
               </div>
-              <div className="flex items-center justify-between py-1 border-b border-[#18261E]">
-                <span className="font-semibold text-sky-300">2. Basic CSS</span>
+              <div className="flex items-center justify-between py-1.5 border-b border-[#18261E]">
+                <div className="flex items-center gap-2">
+                  <span className="inline-block h-2 w-2 rounded-full bg-sky-400" />
+                  <span className="font-bold text-sky-400">2. Basic CSS</span>
+                </div>
                 <span className="text-slate-300 font-mono">20 Questions (Marks: 20)</span>
               </div>
-              <div className="flex items-center justify-between py-1">
-                <span className="font-semibold text-emerald-300">3. Microsoft Excel</span>
+              <div className="flex items-center justify-between py-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="font-bold text-emerald-400">3. Microsoft Excel</span>
+                </div>
                 <span className="text-slate-300 font-mono">20 Questions (Marks: 20)</span>
               </div>
             </div>

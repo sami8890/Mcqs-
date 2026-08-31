@@ -1,5 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Send, CheckCircle2, ChevronRight, Clock, Lock, AlertTriangle, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Send,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Lock,
+  Bookmark,
+  AlertTriangle,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ClientQuestion, OptionKey, Subject } from '../../types';
 import { AnswerOption } from './AnswerOption';
@@ -14,8 +25,10 @@ interface ExamViewProps {
   currentIndex: number;
   questionTimers: Record<number, number>;
   lockedQuestions: Record<number, boolean>;
+  flaggedQuestions?: Record<number, boolean>;
   onSelectOption: (questionId: number, optionKey: OptionKey) => void;
   onNavigateQuestion: (index: number) => void;
+  onToggleFlag?: (questionId: number) => void;
   onOpenReview: () => void;
   onRequestSubmit: () => void;
   onTickQuestionTimer: (questionId: number, newRemaining: number) => void;
@@ -29,8 +42,10 @@ export const ExamView: React.FC<ExamViewProps> = ({
   currentIndex,
   questionTimers,
   lockedQuestions,
+  flaggedQuestions = {},
   onSelectOption,
   onNavigateQuestion,
+  onToggleFlag,
   onOpenReview,
   onRequestSubmit,
   onTickQuestionTimer,
@@ -43,6 +58,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
 
   const currentQId = currentQuestion ? currentQuestion.id : 1;
   const isCurrentLocked = !!lockedQuestions[currentQId];
+  const isCurrentFlagged = !!flaggedQuestions[currentQId];
   const remainingSeconds = questionTimers[currentQId] !== undefined ? questionTimers[currentQId] : 99;
 
   const [timeExpiredAlert, setTimeExpiredAlert] = useState<boolean>(false);
@@ -87,7 +103,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [currentIndex]);
 
-  // Keyboard shortcut support: 1/2/3/4 or A/B/C/D to select, Arrows for navigation
+  // Keyboard shortcut support: 1/2/3/4 or A/B/C/D to select, F for flag, Arrows for navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['input', 'textarea'].includes((e.target as HTMLElement)?.tagName?.toLowerCase())) {
@@ -111,6 +127,10 @@ export const ExamView: React.FC<ExamViewProps> = ({
         }
       }
 
+      if (key === 'F' && onToggleFlag) {
+        onToggleFlag(currentQuestion.id);
+      }
+
       if (e.key === 'ArrowRight') {
         if (currentIndex < totalQuestions - 1) {
           onNavigateQuestion(currentIndex + 1);
@@ -124,7 +144,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, currentQuestion, isCurrentLocked, onSelectOption, onNavigateQuestion, totalQuestions]);
+  }, [currentIndex, currentQuestion, isCurrentLocked, onSelectOption, onNavigateQuestion, onToggleFlag, totalQuestions]);
 
   if (!currentQuestion) {
     return (
@@ -152,7 +172,6 @@ export const ExamView: React.FC<ExamViewProps> = ({
   const isLastQuestion = currentIndex === totalQuestions - 1;
   const timerPercentage = Math.max(0, Math.min(100, (remainingSeconds / 99) * 100));
 
-  // Timer format (mm:ss)
   const formatSeconds = (sec: number) => {
     const mins = Math.floor(sec / 60);
     const s = sec % 60;
@@ -160,35 +179,35 @@ export const ExamView: React.FC<ExamViewProps> = ({
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] px-4 sm:px-6 py-6 max-w-7xl mx-auto">
+    <div className="relative min-h-[calc(100vh-4rem)] px-3 sm:px-6 py-4 sm:py-6 max-w-7xl mx-auto">
       {/* Top Header & Overview Bar */}
-      <div className="rounded-2xl border border-[#19271F] bg-[#0A100D] p-4 sm:p-5 shadow-lg mb-6">
+      <div className="rounded-2xl border border-[#19271F] bg-[#0A100D] p-3.5 sm:p-5 shadow-lg mb-4 sm:mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-extrabold uppercase tracking-widest text-slate-400">
+              <span className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
                 Sami Gabol
               </span>
               <span className="text-slate-600">•</span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                Final Skills Assessment
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                Final Assessment
               </span>
             </div>
             <div className="mt-1 flex items-baseline gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-bold text-slate-100">
-                Question {currentIndex + 1} <span className="text-xs font-normal text-slate-500">of {totalQuestions}</span>
+              <h1 className="text-base sm:text-lg font-bold text-slate-100">
+                Question {currentIndex + 1} <span className="text-xs font-normal text-slate-400">of {totalQuestions}</span>
               </h1>
-              <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${subjectBadges[currentQuestion.subject].style}`}>
+              <span className={`text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md border ${subjectBadges[currentQuestion.subject].style}`}>
                 {subjectBadges[currentQuestion.subject].label}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            {/* 1-Minute Question Countdown Timer Display */}
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+            {/* 99s Countdown Timer */}
             <div
               id="question-timer-pill"
-              className={`flex items-center gap-2 rounded-xl px-3.5 py-2 border font-mono font-bold text-xs sm:text-sm transition-all ${
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 border font-mono font-bold text-xs sm:text-sm transition-all ${
                 isCurrentLocked
                   ? 'bg-rose-500/10 border-rose-500/40 text-rose-400'
                   : remainingSeconds <= 10
@@ -200,14 +219,14 @@ export const ExamView: React.FC<ExamViewProps> = ({
             >
               {isCurrentLocked ? (
                 <>
-                  <Lock className="h-4 w-4 text-rose-400" />
+                  <Lock className="h-3.5 w-3.5 text-rose-400" />
                   <span>00:00 (LOCKED)</span>
                 </>
               ) : (
                 <>
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-3.5 w-3.5" />
                   <span>{formatSeconds(remainingSeconds)}</span>
-                  <span className="text-[10px] font-sans font-semibold uppercase tracking-wider text-slate-400">
+                  <span className="text-[9px] font-sans font-semibold uppercase tracking-wider text-slate-400">
                     LEFT
                   </span>
                 </>
@@ -220,28 +239,28 @@ export const ExamView: React.FC<ExamViewProps> = ({
               isActive={true}
             />
 
-            <div className="rounded-xl bg-[#111A15] px-3 py-2 border border-[#1B2920] text-xs">
+            <div className="rounded-xl bg-[#111A15] px-2.5 py-1.5 border border-[#1B2920] text-xs">
               <span className="text-slate-400">Progress: </span>
               <span className="font-bold text-emerald-400 font-mono">{answeredCount}</span>
-              <span className="text-slate-500 font-mono"> / {totalQuestions}</span>
+              <span className="text-slate-500 font-mono">/{totalQuestions}</span>
             </div>
 
             <button
               id="exam-view-review-btn"
               onClick={onOpenReview}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition-all cursor-pointer"
             >
-              <BookOpen className="h-4 w-4" />
+              <BookOpen className="h-3.5 w-3.5" />
               <span>Review All</span>
             </button>
           </div>
         </div>
 
-        {/* Question Timer Progress Bar (Smooth 99s Countdown) */}
-        <div className="mt-4">
+        {/* Question Timer Progress Bar */}
+        <div className="mt-3">
           <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono mb-1">
-            <span>Question Timer (99s Max)</span>
-            <span>{isCurrentLocked ? 'Time Expired • Question Locked' : `${remainingSeconds}s remaining`}</span>
+            <span>Timer (99s)</span>
+            <span>{isCurrentLocked ? 'Time Expired • Locked' : `${remainingSeconds}s remaining`}</span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#121A15]">
             <div
@@ -267,17 +286,17 @@ export const ExamView: React.FC<ExamViewProps> = ({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="mb-6 rounded-2xl border border-rose-500/50 bg-rose-950/40 p-4 text-rose-200 flex items-center justify-between gap-3 shadow-lg"
+            className="mb-4 sm:mb-6 rounded-2xl border border-rose-500/50 bg-rose-950/40 p-3 sm:p-4 text-rose-200 flex items-center justify-between gap-3 shadow-lg"
           >
             <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
-                <Lock className="h-5 w-5" />
+              <div className="h-8 w-8 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
+                <Lock className="h-4 w-4" />
               </div>
               <div>
-                <strong className="block text-sm font-bold text-rose-100">
+                <strong className="block text-xs sm:text-sm font-bold text-rose-100">
                   ⏱️ 99 Seconds Time Expired!
                 </strong>
-                <p className="text-xs text-rose-300/90">
+                <p className="text-[11px] text-rose-300/90">
                   Is question ka 99 seconds waqt khatam ho chuka hai aur yeh lock ho gaya hai.
                 </p>
               </div>
@@ -290,7 +309,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
                 }}
                 className="px-3 py-1.5 rounded-lg bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors shrink-0 cursor-pointer"
               >
-                Next Question →
+                Next →
               </button>
             )}
           </motion.div>
@@ -298,10 +317,10 @@ export const ExamView: React.FC<ExamViewProps> = ({
       </AnimatePresence>
 
       {/* Main 2-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
         {/* Left Column: Question & Options */}
-        <div className="lg:col-span-8 space-y-5">
-          {/* Visual Radial Countdown Timer & Dynamic Warnings */}
+        <div className="lg:col-span-8 space-y-4 sm:space-y-5">
+          {/* Radial Countdown Timer */}
           <VisualTimer
             remainingSeconds={remainingSeconds}
             isLocked={isCurrentLocked}
@@ -315,53 +334,75 @@ export const ExamView: React.FC<ExamViewProps> = ({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2 }}
-              className={`rounded-2xl border bg-[#0C130F] p-5 sm:p-7 shadow-xl transition-all ${
+              className={`rounded-2xl border bg-[#0C130F] p-4 sm:p-6 shadow-xl transition-all ${
                 isCurrentLocked
                   ? 'border-rose-500/30 bg-[#0E0C0E]'
                   : remainingSeconds <= 5
                   ? 'border-rose-500/80 shadow-2xl shadow-rose-950/40 ring-1 ring-rose-500/40'
                   : remainingSeconds <= 15
                   ? 'border-amber-500/60 shadow-lg shadow-amber-950/20'
+                  : isCurrentFlagged
+                  ? 'border-amber-500/50 shadow-lg shadow-amber-950/15'
                   : 'border-[#1E2E24]'
               }`}
             >
               {/* Question Meta Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-[#16221A] text-xs">
+              <div className="flex items-center justify-between pb-3 border-b border-[#16221A] text-xs">
                 <div className="flex items-center gap-2">
                   <span className="font-mono font-bold text-emerald-400">
                     QUESTION #{currentQuestion.id}
                   </span>
                   {isCurrentLocked && (
                     <span className="inline-flex items-center gap-1 rounded bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 text-[10px] font-bold text-rose-400">
-                      <Lock className="h-3 w-3" /> LOCKED (TIME EXPIRED)
+                      <Lock className="h-3 w-3" /> LOCKED
                     </span>
                   )}
                 </div>
-                <span className="rounded bg-[#121B16] px-2 py-0.5 text-[11px] font-semibold text-slate-400 border border-[#1F2D25]">
-                  1 Mark
-                </span>
+
+                <div className="flex items-center gap-2">
+                  {/* Flag / Bookmark Button */}
+                  {onToggleFlag && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleFlag(currentQuestion.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer border ${
+                        isCurrentFlagged
+                          ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                          : 'bg-[#121B16] border-[#1F2D25] text-slate-400 hover:text-amber-300 hover:border-amber-500/40'
+                      }`}
+                      title="Flag question to review later (Press F)"
+                    >
+                      <Bookmark className={`h-3.5 w-3.5 ${isCurrentFlagged ? 'fill-amber-400 text-amber-400' : ''}`} />
+                      <span>{isCurrentFlagged ? 'Flagged' : 'Flag (Review Later)'}</span>
+                    </button>
+                  )}
+
+                  <span className="rounded bg-[#121B16] px-2 py-1 text-[11px] font-semibold text-slate-400 border border-[#1F2D25]">
+                    1 Mark
+                  </span>
+                </div>
               </div>
 
               {/* Question Text */}
-              <div className="mt-4">
-                <h2 className="text-base sm:text-lg font-bold text-slate-100 leading-snug break-words">
+              <div className="mt-3 sm:mt-4">
+                <h2 className="text-sm sm:text-base font-bold text-slate-100 leading-relaxed break-words">
                   {currentQuestion.question}
                 </h2>
               </div>
 
-              {/* Locked Warning Banner inside Card */}
+              {/* Locked Warning Banner */}
               {isCurrentLocked && (
-                <div className="mt-4 rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 flex items-start gap-2.5 text-xs text-rose-300">
+                <div className="mt-3 rounded-xl bg-rose-500/10 border border-rose-500/30 p-2.5 flex items-start gap-2 text-xs text-rose-300">
                   <Lock className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong>Question Locked:</strong> Is question ka 1 minute ka timer expire ho chuka hai. Selected answer lock hai aur dobara change ya tick nahi ho sakta.
+                    <strong>Question Locked:</strong> 99 seconds timer expire ho chuka hai. Selected answer lock hai aur change nahi ho sakta.
                   </span>
                 </div>
               )}
 
               {/* 4 Options Grid */}
               <div
-                className="mt-6 space-y-3"
+                className="mt-4 sm:mt-5 space-y-2.5"
                 role="radiogroup"
                 aria-label={`Options for Question ${currentQuestion.id}`}
               >
@@ -382,42 +423,42 @@ export const ExamView: React.FC<ExamViewProps> = ({
               </div>
 
               {/* Status Hint */}
-              <div className="mt-6 pt-4 border-t border-[#16221A] flex items-center justify-between text-xs text-slate-400">
+              <div className="mt-4 pt-3 border-t border-[#16221A] flex items-center justify-between text-xs text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2
-                    className={`h-4 w-4 ${selectedOption ? 'text-emerald-400' : 'text-slate-600'}`}
+                    className={`h-3.5 w-3.5 ${selectedOption ? 'text-emerald-400' : 'text-slate-600'}`}
                   />
                   {selectedOption ? (
-                    <span className="text-emerald-400 font-semibold">
+                    <span className="text-emerald-400 font-semibold text-[11px] sm:text-xs">
                       Answered: Option {selectedOption} {isCurrentLocked && '(Locked)'}
                     </span>
                   ) : isCurrentLocked ? (
-                    <span className="text-rose-400 font-semibold">Unanswered (Locked)</span>
+                    <span className="text-rose-400 font-semibold text-[11px] sm:text-xs">Unanswered (Locked)</span>
                   ) : (
-                    <span className="text-slate-400">Select an option (Press A, B, C, or D)</span>
+                    <span className="text-slate-400 text-[11px] sm:text-xs">Press A, B, C, or D to choose</span>
                   )}
                 </span>
-                <span className="hidden sm:inline text-slate-400">
-                  Use ← and → keys to navigate
+                <span className="hidden sm:inline text-slate-500 text-[11px]">
+                  Press &apos;F&apos; to Flag • ← and → to navigate
                 </span>
               </div>
             </motion.div>
           </AnimatePresence>
 
           {/* Navigation Controls */}
-          <div className="rounded-2xl border border-[#19271F] bg-[#0A100D] p-4 flex items-center justify-between gap-3 shadow-md">
+          <div className="rounded-2xl border border-[#19271F] bg-[#0A100D] p-3 sm:p-4 flex items-center justify-between gap-2 sm:gap-3 shadow-md">
             <button
               id="prev-question-btn"
               type="button"
               onClick={() => onNavigateQuestion(currentIndex - 1)}
               disabled={currentIndex === 0}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#203126] bg-[#0F1813] px-4 sm:px-5 py-3 text-xs sm:text-sm font-bold text-slate-300 hover:bg-[#15231B] hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#203126] bg-[#0F1813] px-3.5 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-slate-300 hover:bg-[#15231B] hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>PREVIOUS</span>
+              <span>PREV</span>
             </button>
 
-            <span className="text-xs font-mono text-slate-400 font-medium hidden sm:inline">
+            <span className="text-xs font-mono text-slate-400 font-medium">
               {currentIndex + 1} / {totalQuestions}
             </span>
 
@@ -426,7 +467,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
                 id="exam-finish-review-btn"
                 type="button"
                 onClick={onOpenReview}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 sm:px-6 py-3 text-xs sm:text-sm font-bold text-[#06120B] shadow-md shadow-emerald-500/20 hover:bg-emerald-400 active:scale-[0.99] transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-[#06120B] shadow-md shadow-emerald-500/20 hover:bg-emerald-400 active:scale-[0.99] transition-all cursor-pointer"
               >
                 <span>REVIEW & SUBMIT</span>
                 <ChevronRight className="h-4 w-4" />
@@ -436,7 +477,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
                 id="next-question-btn"
                 type="button"
                 onClick={() => onNavigateQuestion(currentIndex + 1)}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 sm:px-6 py-3 text-xs sm:text-sm font-bold text-[#06120B] shadow-md shadow-emerald-500/20 hover:bg-emerald-400 active:scale-[0.99] transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-[#06120B] shadow-md shadow-emerald-500/20 hover:bg-emerald-400 active:scale-[0.99] transition-all cursor-pointer"
               >
                 <span>NEXT</span>
                 <ArrowRight className="h-4 w-4" />
@@ -452,27 +493,34 @@ export const ExamView: React.FC<ExamViewProps> = ({
             currentIndex={currentIndex}
             answers={answers}
             lockedQuestions={lockedQuestions}
+            flaggedQuestions={flaggedQuestions}
             onSelectQuestion={onNavigateQuestion}
           />
 
           {/* Candidate Status Card */}
-          <div className="rounded-2xl border border-[#1A2820] bg-[#0A100D] p-4 text-xs space-y-3">
+          <div className="rounded-2xl border border-[#1A2820] bg-[#0A100D] p-3.5 sm:p-4 text-xs space-y-2.5">
             <div className="flex items-center justify-between pb-2 border-b border-[#142018]">
               <span className="text-slate-400 font-medium">Candidate</span>
               <span className="font-bold text-slate-200">{studentName}</span>
             </div>
             <div className="flex items-center justify-between text-slate-400">
-              <span>Answered Questions</span>
+              <span>Answered</span>
               <span className="font-mono font-bold text-emerald-400">{answeredCount}</span>
             </div>
             <div className="flex items-center justify-between text-slate-400">
-              <span>Unanswered Questions</span>
+              <span>Flagged for Review</span>
               <span className="font-mono font-bold text-amber-400">
+                {Object.values(flaggedQuestions).filter(Boolean).length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-slate-400">
+              <span>Unanswered</span>
+              <span className="font-mono font-bold text-slate-300">
                 {totalQuestions - answeredCount}
               </span>
             </div>
             <div className="flex items-center justify-between text-slate-400">
-              <span>Locked Questions</span>
+              <span>Locked</span>
               <span className="font-mono font-bold text-rose-400">
                 {Object.values(lockedQuestions).filter(Boolean).length}
               </span>
@@ -492,4 +540,3 @@ export const ExamView: React.FC<ExamViewProps> = ({
     </div>
   );
 };
-

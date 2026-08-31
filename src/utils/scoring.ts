@@ -37,6 +37,7 @@ export function evaluateExam(
   };
 
   const validOptions = new Set<OptionKey>(['A', 'B', 'C', 'D']);
+  const questionReviews: import('../types').QuestionReviewItem[] = [];
 
   for (const q of EXAM_QUESTIONS) {
     const sub = q.subject;
@@ -47,14 +48,44 @@ export function evaluateExam(
     if (!studentAnswer || !validOptions.has(studentAnswer)) {
       unansweredCount += 1;
       subjectStats[sub].unanswered += 1;
+      questionReviews.push({
+        id: q.id,
+        subject: q.subject,
+        question: q.question,
+        options: q.options,
+        studentAnswer: null,
+        correctAnswer: q.correctAnswer,
+        isCorrect: false,
+        status: 'unanswered',
+      });
     } else if (studentAnswer === q.correctAnswer) {
       totalScore += 1;
       correctCount += 1;
       subjectStats[sub].score += 1;
       subjectStats[sub].correct += 1;
+      questionReviews.push({
+        id: q.id,
+        subject: q.subject,
+        question: q.question,
+        options: q.options,
+        studentAnswer,
+        correctAnswer: q.correctAnswer,
+        isCorrect: true,
+        status: 'correct',
+      });
     } else {
       incorrectCount += 1;
       subjectStats[sub].incorrect += 1;
+      questionReviews.push({
+        id: q.id,
+        subject: q.subject,
+        question: q.question,
+        options: q.options,
+        studentAnswer,
+        correctAnswer: q.correctAnswer,
+        isCorrect: false,
+        status: 'incorrect',
+      });
     }
   }
 
@@ -114,5 +145,6 @@ export function evaluateExam(
     performanceFeedback: getPerformanceFeedback(percentage),
     submittedAt: new Date().toISOString(),
     attemptId,
+    questionReviews,
   };
 }

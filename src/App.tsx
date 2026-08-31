@@ -31,6 +31,7 @@ interface SavedSessionData {
   view: ExamViewMode;
   questionTimers?: Record<number, number>;
   lockedQuestions?: Record<number, boolean>;
+  flaggedQuestions?: Record<number, boolean>;
   updatedAt: number;
 }
 
@@ -39,6 +40,7 @@ export default function App() {
   const [currentView, setCurrentView] = useState<ExamViewMode>('landing');
   const [studentName, setStudentName] = useState<string>('');
   const [answers, setAnswers] = useState<Record<number, OptionKey>>({});
+  const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({});
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [result, setResult] = useState<ExamResult | null>(null);
 
@@ -106,6 +108,7 @@ export default function App() {
           view: currentView,
           questionTimers,
           lockedQuestions,
+          flaggedQuestions,
           updatedAt: Date.now(),
         };
         sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
@@ -113,7 +116,7 @@ export default function App() {
         console.warn('Session save error:', e);
       }
     }
-  }, [currentView, studentName, answers, currentIndex, questionTimers, lockedQuestions]);
+  }, [currentView, studentName, answers, currentIndex, questionTimers, lockedQuestions, flaggedQuestions]);
 
   // Session Recovery Handlers
   const handleContinueSavedSession = () => {
@@ -127,6 +130,9 @@ export default function App() {
     if (savedSession.lockedQuestions) {
       setLockedQuestions(savedSession.lockedQuestions);
     }
+    if (savedSession.flaggedQuestions) {
+      setFlaggedQuestions(savedSession.flaggedQuestions);
+    }
     setCurrentView(savedSession.view === 'instructions' ? 'exam' : savedSession.view);
     setSavedSession(null);
   };
@@ -139,6 +145,14 @@ export default function App() {
     }
     setSavedSession(null);
   };
+
+  // Flag / Bookmark question handler
+  const handleToggleFlagQuestion = useCallback((questionId: number) => {
+    setFlaggedQuestions((prev) => ({
+      ...prev,
+      [questionId]: !prev[questionId],
+    }));
+  }, []);
 
   // Option selection handler (prevent selection if question is locked)
   const handleSelectOption = useCallback((questionId: number, optionKey: OptionKey) => {
@@ -286,6 +300,7 @@ export default function App() {
     }
     setQuestionTimers(freshTimers);
     setLockedQuestions({});
+    setFlaggedQuestions({});
     setAnswers({});
     setCurrentIndex(0);
     setResult(null);
@@ -304,6 +319,7 @@ export default function App() {
     }
     setQuestionTimers(freshTimers);
     setLockedQuestions({});
+    setFlaggedQuestions({});
     setAnswers({});
     setCurrentIndex(0);
     setResult(null);
@@ -314,116 +330,117 @@ export default function App() {
   const answeredCount = Object.keys(answers).length;
 
   return (
-    <ThemeProvider>
-      <div className="flex min-h-screen flex-col bg-[#090D0B] text-[#E2E8F0] selection:bg-emerald-500/30 selection:text-emerald-200">
-        {/* Navbar */}
-        <Navbar
-          currentView={currentView}
-          studentName={studentName}
-          answeredCount={answeredCount}
-          totalQuestions={questions.length}
-          onNavigateToReview={currentView === 'exam' ? handleOpenReview : undefined}
-          onResetExam={
-            ['exam', 'review'].includes(currentView)
-              ? () => setIsResetDialogOpen(true)
-              : undefined
-          }
-        />
+    <div className="flex min-h-screen flex-col bg-[var(--bg-page)] text-[var(--text-main)] transition-colors duration-150 selection:bg-emerald-500/30 selection:text-emerald-200">
+      {/* Navbar */}
+      <Navbar
+        currentView={currentView}
+        studentName={studentName}
+        answeredCount={answeredCount}
+        totalQuestions={questions.length}
+        onNavigateToReview={currentView === 'exam' ? handleOpenReview : undefined}
+        onResetExam={
+          ['exam', 'review'].includes(currentView)
+            ? () => setIsResetDialogOpen(true)
+            : undefined
+        }
+      />
 
-        {/* Main Content Area */}
-        <div className="flex-1">
-          {/* Unfinished session recovery banner if on landing */}
-          {currentView === 'landing' && savedSession && (
-            <div className="px-4 pt-6">
-              <SessionRecoveryPrompt
-                savedStudentName={savedSession.studentName}
-                savedAnsweredCount={Object.keys(savedSession.answers || {}).length}
-                totalQuestions={questions.length}
-                onContinueSession={handleContinueSavedSession}
-                onDiscardSession={handleDiscardSavedSession}
-              />
-            </div>
-          )}
-
-          {/* View Switcher */}
-          {currentView === 'landing' && (
-            <LandingView onStartExam={handleStartExamFlow} />
-          )}
-
-          {currentView === 'name-entry' && (
-            <NameEntryView
-              initialName={studentName}
-              onContinue={handleNameContinue}
-              onBack={() => setCurrentView('landing')}
+      {/* Main Content Area */}
+      <div className="flex-1">
+        {/* Unfinished session recovery banner if on landing */}
+        {currentView === 'landing' && savedSession && (
+          <div className="px-4 pt-6">
+            <SessionRecoveryPrompt
+              savedStudentName={savedSession.studentName}
+              savedAnsweredCount={Object.keys(savedSession.answers || {}).length}
+              totalQuestions={questions.length}
+              onContinueSession={handleContinueSavedSession}
+              onDiscardSession={handleDiscardSavedSession}
             />
-          )}
+          </div>
+        )}
 
-          {currentView === 'instructions' && (
-            <InstructionsView
-              studentName={studentName}
-              onBeginExam={handleBeginExam}
-              onChangeName={() => setCurrentView('name-entry')}
-            />
-          )}
+        {/* View Switcher */}
+        {currentView === 'landing' && (
+          <LandingView onStartExam={handleStartExamFlow} />
+        )}
 
-          {currentView === 'exam' && (
-            <ExamView
-              studentName={studentName}
-              questions={questions}
-              answers={answers}
-              currentIndex={currentIndex}
-              questionTimers={questionTimers}
-              lockedQuestions={lockedQuestions}
-              onSelectOption={handleSelectOption}
-              onNavigateQuestion={handleNavigateQuestion}
-              onOpenReview={handleOpenReview}
-              onRequestSubmit={handleRequestSubmit}
-              onTickQuestionTimer={handleTickQuestionTimer}
-              onLockQuestion={handleLockQuestion}
-            />
-          )}
+        {currentView === 'name-entry' && (
+          <NameEntryView
+            initialName={studentName}
+            onContinue={handleNameContinue}
+            onBack={() => setCurrentView('landing')}
+          />
+        )}
 
-          {currentView === 'review' && (
-            <ReviewPanel
-              studentName={studentName}
-              questions={questions}
-              answers={answers}
-              lockedQuestions={lockedQuestions}
-              onJumpToQuestion={handleNavigateQuestion}
-              onContinueReviewing={handleContinueReviewing}
-              onRequestSubmit={handleRequestSubmit}
-            />
-          )}
+        {currentView === 'instructions' && (
+          <InstructionsView
+            studentName={studentName}
+            onBeginExam={handleBeginExam}
+            onChangeName={() => setCurrentView('name-entry')}
+          />
+        )}
 
-          {currentView === 'results' && result && (
-            <ResultsDashboard result={result} onRetakeExam={handleRetakeExam} />
-          )}
-        </div>
+        {currentView === 'exam' && (
+          <ExamView
+            studentName={studentName}
+            questions={questions}
+            answers={answers}
+            currentIndex={currentIndex}
+            questionTimers={questionTimers}
+            lockedQuestions={lockedQuestions}
+            flaggedQuestions={flaggedQuestions}
+            onSelectOption={handleSelectOption}
+            onNavigateQuestion={handleNavigateQuestion}
+            onToggleFlag={handleToggleFlagQuestion}
+            onOpenReview={handleOpenReview}
+            onRequestSubmit={handleRequestSubmit}
+            onTickQuestionTimer={handleTickQuestionTimer}
+            onLockQuestion={handleLockQuestion}
+          />
+        )}
 
-        {/* Footer */}
-        <Footer />
+        {currentView === 'review' && (
+          <ReviewPanel
+            studentName={studentName}
+            questions={questions}
+            answers={answers}
+            lockedQuestions={lockedQuestions}
+            flaggedQuestions={flaggedQuestions}
+            onJumpToQuestion={handleNavigateQuestion}
+            onContinueReviewing={handleContinueReviewing}
+            onRequestSubmit={handleRequestSubmit}
+          />
+        )}
 
-        {/* Submit Confirmation Dialog */}
-        <SubmitDialog
-          isOpen={isSubmitDialogOpen}
-          studentName={studentName}
-          totalQuestions={questions.length}
-          answeredCount={answeredCount}
-          isSubmitting={isSubmitting}
-          onCancel={() => setIsSubmitDialogOpen(false)}
-          onConfirmSubmit={handleConfirmSubmit}
-        />
-
-        {/* Reset / Quit Exam Dialog */}
-        <ResetDialog
-          isOpen={isResetDialogOpen}
-          onCancel={() => setIsResetDialogOpen(false)}
-          onConfirmReset={handleConfirmReset}
-        />
-
-        {/* Vercel Web Analytics */}
-        <Analytics />
+        {currentView === 'results' && result && (
+          <ResultsDashboard result={result} onRetakeExam={handleRetakeExam} />
+        )}
       </div>
-    </ThemeProvider>
+
+      {/* Footer */}
+      <Footer />
+
+      {/* Submit Confirmation Dialog */}
+      <SubmitDialog
+        isOpen={isSubmitDialogOpen}
+        studentName={studentName}
+        totalQuestions={questions.length}
+        answeredCount={answeredCount}
+        isSubmitting={isSubmitting}
+        onCancel={() => setIsSubmitDialogOpen(false)}
+        onConfirmSubmit={handleConfirmSubmit}
+      />
+
+      {/* Reset / Quit Exam Dialog */}
+      <ResetDialog
+        isOpen={isResetDialogOpen}
+        onCancel={() => setIsResetDialogOpen(false)}
+        onConfirmReset={handleConfirmReset}
+      />
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
+    </div>
   );
 }
