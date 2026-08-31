@@ -44,11 +44,11 @@ export default function App() {
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [result, setResult] = useState<ExamResult | null>(null);
 
-  // Per-question 99-second timers & locked states
+  // Per-question 150-second (2.5 minutes) timers & locked states
   const [questionTimers, setQuestionTimers] = useState<Record<number, number>>(() => {
     const initial: Record<number, number> = {};
     for (let i = 1; i <= 60; i++) {
-      initial[i] = 99;
+      initial[i] = 150;
     }
     return initial;
   });
@@ -296,7 +296,7 @@ export default function App() {
     }
     const freshTimers: Record<number, number> = {};
     for (let i = 1; i <= 60; i++) {
-      freshTimers[i] = 99;
+      freshTimers[i] = 150;
     }
     setQuestionTimers(freshTimers);
     setLockedQuestions({});
@@ -315,7 +315,7 @@ export default function App() {
     }
     const freshTimers: Record<number, number> = {};
     for (let i = 1; i <= 60; i++) {
-      freshTimers[i] = 99;
+      freshTimers[i] = 150;
     }
     setQuestionTimers(freshTimers);
     setLockedQuestions({});

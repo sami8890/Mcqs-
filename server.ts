@@ -46,13 +46,13 @@ async function startServer() {
         });
       }
 
-      const cleaned = accessKey.trim().toUpperCase();
-      const isValid = cleaned === 'SAMI0124';
+      const cleaned = accessKey.trim().toLowerCase();
+      const isValid = cleaned === 'samigabolbaloch123sami';
 
       if (!isValid) {
         return res.status(401).json({
           valid: false,
-          error: 'Ghalat Access Key! Sirf authorized key (Sami0124) se access mumkin hai.',
+          error: 'Ghalat Access Key! Sirf authorized key (samigabolbaloch123sami) se access mumkin hai.',
         });
       }
 

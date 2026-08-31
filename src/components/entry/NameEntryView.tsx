@@ -40,7 +40,7 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
       setNameError(null);
     }
 
-    // 2. Validate Access Key / Passcode (STRICTLY Sami0124)
+    // 2. Validate Access Key / Passcode (STRICTLY samigabolbaloch123sami)
     const trimmedKey = accessKey.trim();
     if (!trimmedKey) {
       setKeyError('Quiz start karne ke liye Instructor Access Key enter karein.');

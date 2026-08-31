@@ -10,6 +10,8 @@ import {
   Lock,
   Bookmark,
   AlertTriangle,
+  Pause,
+  Play,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ClientQuestion, OptionKey, Subject } from '../../types';
@@ -17,6 +19,7 @@ import { AnswerOption } from './AnswerOption';
 import { QuestionNavigator } from './QuestionNavigator';
 import { VisualTimer } from './VisualTimer';
 import { AntiCheatMonitor } from './AntiCheatMonitor';
+import { TimerPauseDialog } from './TimerPauseDialog';
 
 interface ExamViewProps {
   studentName: string;
@@ -59,13 +62,15 @@ export const ExamView: React.FC<ExamViewProps> = ({
   const currentQId = currentQuestion ? currentQuestion.id : 1;
   const isCurrentLocked = !!lockedQuestions[currentQId];
   const isCurrentFlagged = !!flaggedQuestions[currentQId];
-  const remainingSeconds = questionTimers[currentQId] !== undefined ? questionTimers[currentQId] : 99;
+  const remainingSeconds = questionTimers[currentQId] !== undefined ? questionTimers[currentQId] : 150;
 
   const [timeExpiredAlert, setTimeExpiredAlert] = useState<boolean>(false);
+  const [isTimerPaused, setIsTimerPaused] = useState<boolean>(false);
+  const [isPauseDialogOpen, setIsPauseDialogOpen] = useState<boolean>(false);
 
   // Auto-countdown timer (1 second interval) for the currently active question
   useEffect(() => {
-    if (!currentQuestion || isCurrentLocked) return;
+    if (!currentQuestion || isCurrentLocked || isTimerPaused) return;
 
     if (remainingSeconds <= 0) {
       onLockQuestion(currentQId);
@@ -78,11 +83,11 @@ export const ExamView: React.FC<ExamViewProps> = ({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [currentQId, isCurrentLocked, remainingSeconds, currentQuestion, onLockQuestion, onTickQuestionTimer]);
+  }, [currentQId, isCurrentLocked, isTimerPaused, remainingSeconds, currentQuestion, onLockQuestion, onTickQuestionTimer]);
 
   // When timer reaches 0, trigger lock and auto-advance after brief notification
   useEffect(() => {
-    if (remainingSeconds === 0 && !isCurrentLocked) {
+    if (remainingSeconds === 0 && !isCurrentLocked && !isTimerPaused) {
       onLockQuestion(currentQId);
       setTimeExpiredAlert(true);
 
@@ -95,11 +100,12 @@ export const ExamView: React.FC<ExamViewProps> = ({
 
       return () => clearTimeout(autoTimer);
     }
-  }, [remainingSeconds, isCurrentLocked, currentQId, currentIndex, totalQuestions, onLockQuestion, onNavigateQuestion]);
+  }, [remainingSeconds, isCurrentLocked, isTimerPaused, currentQId, currentIndex, totalQuestions, onLockQuestion, onNavigateQuestion]);
 
-  // Hide alert and scroll to top when switching questions
+  // Hide alert, unpause, and scroll to top when switching questions
   useEffect(() => {
     setTimeExpiredAlert(false);
+    setIsTimerPaused(false);
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [currentIndex]);
 
@@ -125,6 +131,10 @@ export const ExamView: React.FC<ExamViewProps> = ({
         } else if (e.key === '4') {
           onSelectOption(currentQuestion.id, 'D');
         }
+      }
+
+      if (key === 'P' && !isCurrentLocked) {
+        setIsPauseDialogOpen(true);
       }
 
       if (key === 'F' && onToggleFlag) {
@@ -170,7 +180,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
   };
 
   const isLastQuestion = currentIndex === totalQuestions - 1;
-  const timerPercentage = Math.max(0, Math.min(100, (remainingSeconds / 99) * 100));
+  const timerPercentage = Math.max(0, Math.min(100, (remainingSeconds / 150) * 100));
 
   const formatSeconds = (sec: number) => {
     const mins = Math.floor(sec / 60);
@@ -204,15 +214,22 @@ export const ExamView: React.FC<ExamViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-            {/* 99s Countdown Timer */}
-            <div
+            {/* 150s (2.5 mins) Countdown / Paused Timer Pill */}
+            <button
+              type="button"
               id="question-timer-pill"
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 border font-mono font-bold text-xs sm:text-sm transition-all ${
+              onClick={() => {
+                if (!isCurrentLocked) setIsPauseDialogOpen(true);
+              }}
+              title={isCurrentLocked ? 'Question locked' : isTimerPaused ? 'Click to Resume' : 'Click to Pause Timer (Secret Code)'}
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 border font-mono font-bold text-xs sm:text-sm transition-all cursor-pointer ${
                 isCurrentLocked
-                  ? 'bg-rose-500/10 border-rose-500/40 text-rose-400'
+                  ? 'bg-rose-500/10 border-rose-500/40 text-rose-400 cursor-not-allowed'
+                  : isTimerPaused
+                  ? 'bg-amber-500/20 border-amber-500/60 text-amber-300 ring-1 ring-amber-500/40'
                   : remainingSeconds <= 10
                   ? 'bg-rose-500/15 border-rose-500/60 text-rose-400 animate-pulse'
-                  : remainingSeconds <= 20
+                  : remainingSeconds <= 30
                   ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
                   : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
               }`}
@@ -221,6 +238,11 @@ export const ExamView: React.FC<ExamViewProps> = ({
                 <>
                   <Lock className="h-3.5 w-3.5 text-rose-400" />
                   <span>00:00 (LOCKED)</span>
+                </>
+              ) : isTimerPaused ? (
+                <>
+                  <Pause className="h-3.5 w-3.5 text-amber-400 animate-pulse" />
+                  <span>{formatSeconds(remainingSeconds)} (PAUSED)</span>
                 </>
               ) : (
                 <>
@@ -231,7 +253,34 @@ export const ExamView: React.FC<ExamViewProps> = ({
                   </span>
                 </>
               )}
-            </div>
+            </button>
+
+            {/* Dedicated Stop/Pause Button with Secret Code requirement */}
+            {!isCurrentLocked && (
+              <button
+                type="button"
+                id="header-stop-timer-btn"
+                onClick={() => setIsPauseDialogOpen(true)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all cursor-pointer border ${
+                  isTimerPaused
+                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50'
+                }`}
+                title="Stop timer to read question (Requires Secret Code)"
+              >
+                {isTimerPaused ? (
+                  <>
+                    <Play className="h-3.5 w-3.5 fill-emerald-400" />
+                    <span>Resume ▶</span>
+                  </>
+                ) : (
+                  <>
+                    <Pause className="h-3.5 w-3.5 text-amber-400" />
+                    <span>Stop Timer (Code)</span>
+                  </>
+                )}
+              </button>
+            )}
 
             {/* Anti-Cheat Tab-Switch Monitor Component */}
             <AntiCheatMonitor
@@ -259,8 +308,14 @@ export const ExamView: React.FC<ExamViewProps> = ({
         {/* Question Timer Progress Bar */}
         <div className="mt-3">
           <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono mb-1">
-            <span>Timer (99s)</span>
-            <span>{isCurrentLocked ? 'Time Expired • Locked' : `${remainingSeconds}s remaining`}</span>
+            <span>Timer (2.5m / 150s)</span>
+            <span>
+              {isCurrentLocked
+                ? 'Time Expired • Locked'
+                : isTimerPaused
+                ? 'Timer Paused (Reading Mode)'
+                : `${remainingSeconds}s remaining`}
+            </span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#121A15]">
             <div
@@ -294,10 +349,10 @@ export const ExamView: React.FC<ExamViewProps> = ({
               </div>
               <div>
                 <strong className="block text-xs sm:text-sm font-bold text-rose-100">
-                  ⏱️ 99 Seconds Time Expired!
+                  ⏱️ 2.5 Minutes Time Expired!
                 </strong>
                 <p className="text-[11px] text-rose-300/90">
-                  Is question ka 99 seconds waqt khatam ho chuka hai aur yeh lock ho gaya hai.
+                  Is question ka 2.5 minutes (150 seconds) waqt khatam ho chuka hai aur yeh lock ho gaya hai.
                 </p>
               </div>
             </div>
@@ -324,7 +379,9 @@ export const ExamView: React.FC<ExamViewProps> = ({
           <VisualTimer
             remainingSeconds={remainingSeconds}
             isLocked={isCurrentLocked}
-            totalSeconds={99}
+            isPaused={isTimerPaused}
+            totalSeconds={150}
+            onOpenPauseDialog={() => setIsPauseDialogOpen(true)}
           />
 
           <AnimatePresence mode="wait">
@@ -337,9 +394,11 @@ export const ExamView: React.FC<ExamViewProps> = ({
               className={`rounded-2xl border bg-[#0C130F] p-4 sm:p-6 shadow-xl transition-all ${
                 isCurrentLocked
                   ? 'border-rose-500/30 bg-[#0E0C0E]'
+                  : isTimerPaused
+                  ? 'border-amber-500/50 bg-[#0D120E] ring-1 ring-amber-500/20'
                   : remainingSeconds <= 5
                   ? 'border-rose-500/80 shadow-2xl shadow-rose-950/40 ring-1 ring-rose-500/40'
-                  : remainingSeconds <= 15
+                  : remainingSeconds <= 20
                   ? 'border-amber-500/60 shadow-lg shadow-amber-950/20'
                   : isCurrentFlagged
                   ? 'border-amber-500/50 shadow-lg shadow-amber-950/15'
@@ -352,11 +411,15 @@ export const ExamView: React.FC<ExamViewProps> = ({
                   <span className="font-mono font-bold text-emerald-400">
                     QUESTION #{currentQuestion.id}
                   </span>
-                  {isCurrentLocked && (
+                  {isCurrentLocked ? (
                     <span className="inline-flex items-center gap-1 rounded bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 text-[10px] font-bold text-rose-400">
                       <Lock className="h-3 w-3" /> LOCKED
                     </span>
-                  )}
+                  ) : isTimerPaused ? (
+                    <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      <Pause className="h-2.5 w-2.5" /> READING PAUSED
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -395,7 +458,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
                 <div className="mt-3 rounded-xl bg-rose-500/10 border border-rose-500/30 p-2.5 flex items-start gap-2 text-xs text-rose-300">
                   <Lock className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong>Question Locked:</strong> 99 seconds timer expire ho chuka hai. Selected answer lock hai aur change nahi ho sakta.
+                    <strong>Question Locked:</strong> 2.5 minutes timer expire ho chuka hai. Selected answer lock hai aur change nahi ho sakta.
                   </span>
                 </div>
               )}
@@ -439,7 +502,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
                   )}
                 </span>
                 <span className="hidden sm:inline text-slate-500 text-[11px]">
-                  Press &apos;F&apos; to Flag • ← and → to navigate
+                  Press &apos;P&apos; to Pause • &apos;F&apos; to Flag • ← and → to navigate
                 </span>
               </div>
             </motion.div>
@@ -537,6 +600,14 @@ export const ExamView: React.FC<ExamViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Secret Code Timer Pause Dialog */}
+      <TimerPauseDialog
+        isOpen={isPauseDialogOpen}
+        isPaused={isTimerPaused}
+        onClose={() => setIsPauseDialogOpen(false)}
+        onTogglePause={(paused) => setIsTimerPaused(paused)}
+      />
     </div>
   );
 };

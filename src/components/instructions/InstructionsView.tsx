@@ -14,9 +14,10 @@ export const InstructionsView: React.FC<InstructionsViewProps> = ({
   onChangeName,
 }) => {
   const urduInstructions = [
-    'Har question ke liye 99 seconds ka countdown timer hoga.',
+    'Har question ke liye 2.5 minutes (150 seconds) ka countdown timer hoga.',
     'Timer chalte waqt aap apna answer tick ya change kar sakte hain.',
-    '99 seconds khatam hone par question automatically lock ho jayega aur dobara tick ya change nahi hoga.',
+    'Agar question samajhne ke liye waqt chahiye toh Stop Timer button (Secret Code required) se timer pause kar sakte hain.',
+    '2.5 minutes khatam hone par question automatically lock ho jayega aur dobara tick ya change nahi hoga.',
     'Anti-Cheat Active: Exam ke dauran doosra browser tab kholna ya screen switch karna mana hai (Warning Strike record hogi).',
     'Har question ka sirf ek correct answer hai (1 Mark).',
     '60%+ marks hasil karne wale candidates ko Official Certificate of Achievement jari kiya jayega.',
@@ -74,30 +75,30 @@ export const InstructionsView: React.FC<InstructionsViewProps> = ({
               </span>
             </div>
             <div className="rounded-xl bg-[#080D0A] border border-[#18261E] p-3 text-center">
-              <span className="block text-xl font-extrabold text-amber-400 flex items-center justify-center gap-1">
-                <Clock className="h-4 w-4 inline" /> 99 sec
+              <span className="block text-lg sm:text-xl font-extrabold text-amber-400 flex items-center justify-center gap-1">
+                <Clock className="h-4 w-4 inline" /> 2.5 min
               </span>
               <span className="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">
-                Per Question
+                Per Question (150s)
               </span>
             </div>
             <div className="rounded-xl bg-[#080D0A] border border-[#18261E] p-3 text-center">
-              <span className="block text-xl font-extrabold text-sky-400">3 Modules</span>
+              <span className="block text-lg sm:text-xl font-extrabold text-sky-400">3 Modules</span>
               <span className="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">
                 HTML, CSS, Excel
               </span>
             </div>
           </div>
 
-          {/* 99-Second Timer Warning Card */}
+          {/* 2.5-Minute Timer Warning Card */}
           <div className="mt-6 flex items-start gap-3 rounded-xl bg-amber-500/10 p-3.5 border border-amber-500/30 text-amber-300 text-xs">
             <Clock className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold block text-amber-300 mb-0.5">
-                Important Timer Rule: 99 Seconds Per Question
+                Important Timer Rule: 2.5 Minutes (150 Seconds) Per Question
               </span>
               <span className="text-slate-300">
-                Har question par 99 seconds ka countdown timer chalega. Agar timer 00:00 ho gaya toh question lock ho jayega aur answer dobara tick ya change nahi ho sakega.
+                Har question par 2.5 minutes (150s) ka countdown timer chalega. Agar timer 00:00 ho gaya toh question lock ho jayega. Agar question parh kar samajhne ke liye pause karna ho toh Stop Timer option (Secret Code se protect) istemal kar sakte hain.
               </span>
             </div>
           </div>
