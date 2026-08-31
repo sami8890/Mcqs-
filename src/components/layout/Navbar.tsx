@@ -1,6 +1,7 @@
 import React from 'react';
 import { ShieldCheck, BookOpen, Clock, User, Award, RotateCcw } from 'lucide-react';
 import { ExamViewMode } from '../../types';
+import { ThemeSwitcher } from '../common/ThemeSwitcher';
 
 interface NavbarProps {
   currentView: ExamViewMode;
@@ -42,8 +43,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Dynamic Context Header */}
+        {/* Dynamic Context Header & Theme Switcher */}
         <div className="flex items-center gap-2 sm:gap-4">
+          {/* Visual Theme Switcher */}
+          <ThemeSwitcher />
+
           {currentView === 'exam' && (
             <div className="flex items-center gap-3">
               {studentName && (
@@ -94,7 +98,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
 
           {currentView === 'landing' && (
-            <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-slate-400">
+            <div className="hidden md:flex items-center gap-4 text-xs font-medium text-slate-400">
               <span className="flex items-center gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> 60 Marks
               </span>

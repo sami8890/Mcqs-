@@ -81,9 +81,10 @@ export const ExamView: React.FC<ExamViewProps> = ({
     }
   }, [remainingSeconds, isCurrentLocked, currentQId, currentIndex, totalQuestions, onLockQuestion, onNavigateQuestion]);
 
-  // Hide alert when switching questions manually
+  // Hide alert and scroll to top when switching questions
   useEffect(() => {
     setTimeExpiredAlert(false);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [currentIndex]);
 
   // Keyboard shortcut support: 1/2/3/4 or A/B/C/D to select, Arrows for navigation

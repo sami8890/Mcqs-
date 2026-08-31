@@ -20,6 +20,7 @@ import { ClientQuestion, ExamResult, ExamViewMode, OptionKey } from './types';
 import { getClientQuestions } from './data/questions';
 import { evaluateExam } from './utils/scoring';
 import { Analytics } from '@vercel/analytics/react';
+import { ThemeProvider } from './context/ThemeContext';
 
 const SESSION_STORAGE_KEY = 'sg_final_skills_assessment_v1';
 
@@ -91,7 +92,10 @@ export default function App() {
     }
   }, []);
 
-  // 3. Sync state to sessionStorage during active exam
+  // Reset scroll to top whenever the user switches view or navigates questions
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [currentView, currentIndex]);
   useEffect(() => {
     if (['exam', 'review', 'instructions'].includes(currentView) && studentName) {
       try {
@@ -310,114 +314,116 @@ export default function App() {
   const answeredCount = Object.keys(answers).length;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#090D0B] text-[#E2E8F0] selection:bg-emerald-500/30 selection:text-emerald-200">
-      {/* Navbar */}
-      <Navbar
-        currentView={currentView}
-        studentName={studentName}
-        answeredCount={answeredCount}
-        totalQuestions={questions.length}
-        onNavigateToReview={currentView === 'exam' ? handleOpenReview : undefined}
-        onResetExam={
-          ['exam', 'review'].includes(currentView)
-            ? () => setIsResetDialogOpen(true)
-            : undefined
-        }
-      />
+    <ThemeProvider>
+      <div className="flex min-h-screen flex-col bg-[#090D0B] text-[#E2E8F0] selection:bg-emerald-500/30 selection:text-emerald-200">
+        {/* Navbar */}
+        <Navbar
+          currentView={currentView}
+          studentName={studentName}
+          answeredCount={answeredCount}
+          totalQuestions={questions.length}
+          onNavigateToReview={currentView === 'exam' ? handleOpenReview : undefined}
+          onResetExam={
+            ['exam', 'review'].includes(currentView)
+              ? () => setIsResetDialogOpen(true)
+              : undefined
+          }
+        />
 
-      {/* Main Content Area */}
-      <div className="flex-1">
-        {/* Unfinished session recovery banner if on landing */}
-        {currentView === 'landing' && savedSession && (
-          <div className="px-4 pt-6">
-            <SessionRecoveryPrompt
-              savedStudentName={savedSession.studentName}
-              savedAnsweredCount={Object.keys(savedSession.answers || {}).length}
-              totalQuestions={questions.length}
-              onContinueSession={handleContinueSavedSession}
-              onDiscardSession={handleDiscardSavedSession}
+        {/* Main Content Area */}
+        <div className="flex-1">
+          {/* Unfinished session recovery banner if on landing */}
+          {currentView === 'landing' && savedSession && (
+            <div className="px-4 pt-6">
+              <SessionRecoveryPrompt
+                savedStudentName={savedSession.studentName}
+                savedAnsweredCount={Object.keys(savedSession.answers || {}).length}
+                totalQuestions={questions.length}
+                onContinueSession={handleContinueSavedSession}
+                onDiscardSession={handleDiscardSavedSession}
+              />
+            </div>
+          )}
+
+          {/* View Switcher */}
+          {currentView === 'landing' && (
+            <LandingView onStartExam={handleStartExamFlow} />
+          )}
+
+          {currentView === 'name-entry' && (
+            <NameEntryView
+              initialName={studentName}
+              onContinue={handleNameContinue}
+              onBack={() => setCurrentView('landing')}
             />
-          </div>
-        )}
+          )}
 
-        {/* View Switcher */}
-        {currentView === 'landing' && (
-          <LandingView onStartExam={handleStartExamFlow} />
-        )}
+          {currentView === 'instructions' && (
+            <InstructionsView
+              studentName={studentName}
+              onBeginExam={handleBeginExam}
+              onChangeName={() => setCurrentView('name-entry')}
+            />
+          )}
 
-        {currentView === 'name-entry' && (
-          <NameEntryView
-            initialName={studentName}
-            onContinue={handleNameContinue}
-            onBack={() => setCurrentView('landing')}
-          />
-        )}
+          {currentView === 'exam' && (
+            <ExamView
+              studentName={studentName}
+              questions={questions}
+              answers={answers}
+              currentIndex={currentIndex}
+              questionTimers={questionTimers}
+              lockedQuestions={lockedQuestions}
+              onSelectOption={handleSelectOption}
+              onNavigateQuestion={handleNavigateQuestion}
+              onOpenReview={handleOpenReview}
+              onRequestSubmit={handleRequestSubmit}
+              onTickQuestionTimer={handleTickQuestionTimer}
+              onLockQuestion={handleLockQuestion}
+            />
+          )}
 
-        {currentView === 'instructions' && (
-          <InstructionsView
-            studentName={studentName}
-            onBeginExam={handleBeginExam}
-            onChangeName={() => setCurrentView('name-entry')}
-          />
-        )}
+          {currentView === 'review' && (
+            <ReviewPanel
+              studentName={studentName}
+              questions={questions}
+              answers={answers}
+              lockedQuestions={lockedQuestions}
+              onJumpToQuestion={handleNavigateQuestion}
+              onContinueReviewing={handleContinueReviewing}
+              onRequestSubmit={handleRequestSubmit}
+            />
+          )}
 
-        {currentView === 'exam' && (
-          <ExamView
-            studentName={studentName}
-            questions={questions}
-            answers={answers}
-            currentIndex={currentIndex}
-            questionTimers={questionTimers}
-            lockedQuestions={lockedQuestions}
-            onSelectOption={handleSelectOption}
-            onNavigateQuestion={handleNavigateQuestion}
-            onOpenReview={handleOpenReview}
-            onRequestSubmit={handleRequestSubmit}
-            onTickQuestionTimer={handleTickQuestionTimer}
-            onLockQuestion={handleLockQuestion}
-          />
-        )}
+          {currentView === 'results' && result && (
+            <ResultsDashboard result={result} onRetakeExam={handleRetakeExam} />
+          )}
+        </div>
 
-        {currentView === 'review' && (
-          <ReviewPanel
-            studentName={studentName}
-            questions={questions}
-            answers={answers}
-            lockedQuestions={lockedQuestions}
-            onJumpToQuestion={handleNavigateQuestion}
-            onContinueReviewing={handleContinueReviewing}
-            onRequestSubmit={handleRequestSubmit}
-          />
-        )}
+        {/* Footer */}
+        <Footer />
 
-        {currentView === 'results' && result && (
-          <ResultsDashboard result={result} onRetakeExam={handleRetakeExam} />
-        )}
+        {/* Submit Confirmation Dialog */}
+        <SubmitDialog
+          isOpen={isSubmitDialogOpen}
+          studentName={studentName}
+          totalQuestions={questions.length}
+          answeredCount={answeredCount}
+          isSubmitting={isSubmitting}
+          onCancel={() => setIsSubmitDialogOpen(false)}
+          onConfirmSubmit={handleConfirmSubmit}
+        />
+
+        {/* Reset / Quit Exam Dialog */}
+        <ResetDialog
+          isOpen={isResetDialogOpen}
+          onCancel={() => setIsResetDialogOpen(false)}
+          onConfirmReset={handleConfirmReset}
+        />
+
+        {/* Vercel Web Analytics */}
+        <Analytics />
       </div>
-
-      {/* Footer */}
-      <Footer />
-
-      {/* Submit Confirmation Dialog */}
-      <SubmitDialog
-        isOpen={isSubmitDialogOpen}
-        studentName={studentName}
-        totalQuestions={questions.length}
-        answeredCount={answeredCount}
-        isSubmitting={isSubmitting}
-        onCancel={() => setIsSubmitDialogOpen(false)}
-        onConfirmSubmit={handleConfirmSubmit}
-      />
-
-      {/* Reset / Quit Exam Dialog */}
-      <ResetDialog
-        isOpen={isResetDialogOpen}
-        onCancel={() => setIsResetDialogOpen(false)}
-        onConfirmReset={handleConfirmReset}
-      />
-
-      {/* Vercel Web Analytics */}
-      <Analytics />
-    </div>
+    </ThemeProvider>
   );
 }
