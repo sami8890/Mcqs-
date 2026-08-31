@@ -19,6 +19,7 @@ import { SessionRecoveryPrompt } from './components/common/SessionRecoveryPrompt
 import { ClientQuestion, ExamResult, ExamViewMode, OptionKey } from './types';
 import { getClientQuestions } from './data/questions';
 import { evaluateExam } from './utils/scoring';
+import { Analytics } from '@vercel/analytics/react';
 
 const SESSION_STORAGE_KEY = 'sg_final_skills_assessment_v1';
 
@@ -414,6 +415,9 @@ export default function App() {
         onCancel={() => setIsResetDialogOpen(false)}
         onConfirmReset={handleConfirmReset}
       />
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
     </div>
   );
 }
