@@ -739,11 +739,19 @@ export const EXAM_QUESTIONS: Question[] = [
   },
 ];
 
+import { ADVANCED_EXAM_QUESTIONS } from './advancedQuestions';
+import { ExamTrack } from '../types';
+
+export function getQuestionsForTrack(track: ExamTrack = 'standard'): Question[] {
+  return track === 'advanced' ? ADVANCED_EXAM_QUESTIONS : EXAM_QUESTIONS;
+}
+
 /**
  * Returns sanitized questions for client without correct answers
  */
-export function getClientQuestions() {
-  return EXAM_QUESTIONS.map(({ id, subject, question, options }) => ({
+export function getClientQuestions(track: ExamTrack = 'standard') {
+  const source = getQuestionsForTrack(track);
+  return source.map(({ id, subject, question, options }) => ({
     id,
     subject,
     question,

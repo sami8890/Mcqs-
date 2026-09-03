@@ -1,20 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { Award, CheckCircle2, XCircle, HelpCircle, Printer, RotateCcw, ShieldCheck, Sparkles, TrendingUp, Calendar, User, FileText, Download, Eye, LogOut } from 'lucide-react';
+import { Award, CheckCircle2, XCircle, HelpCircle, Printer, RotateCcw, ShieldCheck, Sparkles, TrendingUp, Calendar, User, FileText, Download, Eye, LogOut, CloudCheck, Cloud, LayoutDashboard, LogIn } from 'lucide-react';
 import { motion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { ExamResult, Subject } from '../../types';
 import { CertificateModal } from '../certificate/CertificateModal';
 import { WrongQuestionsModal } from './WrongQuestionsModal';
+import { useAuth } from '../../context/AuthContext';
 
 interface ResultsDashboardProps {
   result: ExamResult;
   onRetakeExam: () => void;
+  onNavigateToDashboard?: () => void;
+  onOpenAuthModal?: () => void;
 }
 
 export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   result,
   onRetakeExam,
+  onNavigateToDashboard,
+  onOpenAuthModal,
 }) => {
+  const { user } = useAuth();
   const [isCertificateOpen, setIsCertificateOpen] = useState(false);
   const [isWrongQuestionsOpen, setIsWrongQuestionsOpen] = useState(false);
 
@@ -90,6 +96,60 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                 <span>{formattedDate}</span>
               </div>
             </div>
+          </div>
+
+          {/* Account Cloud Status Banner */}
+          <div className="no-print mt-4 rounded-2xl border border-[#1C2C22] bg-[#0A110D] p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shrink-0">
+                <Cloud className="h-5 w-5" />
+              </div>
+              <div>
+                {user ? (
+                  <>
+                    <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 inline" /> Test Record Synced to Account
+                    </span>
+                    <p className="text-[11px] text-slate-400">
+                      Yeh test record aapke account ({user.email}) me save ho chuka hai.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                      <ShieldCheck className="h-3.5 w-3.5 inline" /> Save Record to Student Account
+                    </span>
+                    <p className="text-[11px] text-slate-400">
+                      Login ya Register karein taake aapka score aur certificate hamesha aapke profile me save rahe.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {user ? (
+              onNavigateToDashboard && (
+                <button
+                  type="button"
+                  onClick={onNavigateToDashboard}
+                  className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#141F19] hover:bg-emerald-500/20 border border-[#22352B] hover:border-emerald-500/40 text-emerald-300 text-xs font-bold px-4 py-2 transition-all cursor-pointer"
+                >
+                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  <span>View All My Test Records</span>
+                </button>
+              )
+            ) : (
+              onOpenAuthModal && (
+                <button
+                  type="button"
+                  onClick={onOpenAuthModal}
+                  className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 transition-all shadow-md shadow-emerald-950/40 cursor-pointer"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Login / Save Record</span>
+                </button>
+              )
+            )}
           </div>
 
           {/* Certificate Claim Banner if Passed */}

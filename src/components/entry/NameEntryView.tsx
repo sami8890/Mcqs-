@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { User, ArrowRight, AlertCircle, ArrowLeft, Shield, KeyRound, Eye, EyeOff, Lock } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { User, ArrowRight, AlertCircle, ArrowLeft, Shield, KeyRound, Eye, EyeOff, Lock, CheckCircle2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { validateAccessKey } from '../../utils/accessKey';
+import { useAuth } from '../../context/AuthContext';
 
 interface NameEntryViewProps {
   initialName?: string;
@@ -14,12 +15,21 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
   onContinue,
   onBack,
 }) => {
-  const [name, setName] = useState(initialName);
+  const { user, userProfile } = useAuth();
+  const [name, setName] = useState(
+    initialName || userProfile?.name || user?.displayName || ''
+  );
   const [accessKey, setAccessKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const [keyError, setKeyError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
+
+  useEffect(() => {
+    if (!name && (userProfile?.name || user?.displayName)) {
+      setName(userProfile?.name || user?.displayName || '');
+    }
+  }, [userProfile?.name, user?.displayName]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,6 +132,15 @@ export const NameEntryView: React.FC<NameEntryViewProps> = ({
           <p className="mt-1.5 text-xs sm:text-sm text-slate-400">
             Quiz start karne ke liye apna naam aur Sir Sami Gabol ka authorized passcode enter karein.
           </p>
+
+          {user && (
+            <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 text-xs text-emerald-300">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <span>
+                Authenticated as: <strong>{user.email}</strong>
+              </span>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
             {/* Student Full Name */}

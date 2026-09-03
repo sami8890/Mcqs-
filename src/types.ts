@@ -5,6 +5,8 @@
 
 export type Subject = 'HTML' | 'CSS' | 'Excel';
 
+export type ExamTrack = 'standard' | 'advanced';
+
 export type OptionKey = 'A' | 'B' | 'C' | 'D';
 
 export interface Option {
@@ -25,6 +27,7 @@ export type ClientQuestion = Omit<Question, 'correctAnswer'>;
 export interface ExamSubmission {
   studentName: string;
   answers: Record<number, OptionKey>;
+  track?: ExamTrack;
   startedAt?: number;
   completedAt?: number;
 }
@@ -59,6 +62,7 @@ export interface ExamResult {
   correctCount: number;
   incorrectCount: number;
   unansweredCount: number;
+  track?: ExamTrack;
   subjectBreakdown: Record<Subject, SubjectResult>;
   performanceFeedback: string;
   submittedAt: string;
@@ -66,8 +70,38 @@ export interface ExamResult {
   questionReviews: QuestionReviewItem[];
 }
 
-export type ExamViewMode = 'landing' | 'name-entry' | 'instructions' | 'exam' | 'review' | 'results';
+export type ExamViewMode = 'landing' | 'name-entry' | 'instructions' | 'exam' | 'review' | 'results' | 'dashboard';
 export type ExamView = ExamViewMode;
+
+export interface UserProfile {
+  uid: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  lastLoginAt: string;
+  totalAttempts: number;
+  highestScore: number;
+  highestPercentage: number;
+  hasPassed: boolean;
+}
+
+export interface SavedExamAttempt {
+  attemptId: string;
+  userId: string;
+  studentName: string;
+  track?: ExamTrack;
+  totalScore: number;
+  maxScore: number;
+  percentage: number;
+  correctCount: number;
+  incorrectCount: number;
+  unansweredCount: number;
+  subjectBreakdown: Record<Subject, SubjectResult>;
+  performanceFeedback: string;
+  submittedAt: string;
+  answers: Record<number, OptionKey>;
+  questionReviews?: QuestionReviewItem[];
+}
 
 export interface QuestionTimerState {
   remainingSeconds: Record<number, number>;

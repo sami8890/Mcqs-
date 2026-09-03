@@ -2,8 +2,8 @@
  * Scoring & Assessment Engine for SAMI GABOL — FINAL SKILLS ASSESSMENT
  */
 
-import { EXAM_QUESTIONS } from '../data/questions';
-import { ExamResult, OptionKey, Subject, SubjectResult } from '../types';
+import { getQuestionsForTrack } from '../data/questions';
+import { ExamResult, ExamTrack, OptionKey, Subject, SubjectResult } from '../types';
 
 export function getPerformanceFeedback(percentage: number): string {
   if (percentage >= 90) {
@@ -21,9 +21,11 @@ export function getPerformanceFeedback(percentage: number): string {
 
 export function evaluateExam(
   studentName: string,
-  answers: Record<number, OptionKey> = {}
+  answers: Record<number, OptionKey> = {},
+  track: ExamTrack = 'standard'
 ): ExamResult {
   const trimmedName = (studentName || 'Student').trim();
+  const questionsBank = getQuestionsForTrack(track);
 
   let totalScore = 0;
   let correctCount = 0;
@@ -39,7 +41,7 @@ export function evaluateExam(
   const validOptions = new Set<OptionKey>(['A', 'B', 'C', 'D']);
   const questionReviews: import('../types').QuestionReviewItem[] = [];
 
-  for (const q of EXAM_QUESTIONS) {
+  for (const q of questionsBank) {
     const sub = q.subject;
     subjectStats[sub].total += 1;
 
@@ -89,13 +91,13 @@ export function evaluateExam(
     }
   }
 
-  const rawPercentage = (totalScore / EXAM_QUESTIONS.length) * 100;
+  const rawPercentage = (totalScore / questionsBank.length) * 100;
   const percentage = Math.round(rawPercentage * 100) / 100;
 
   const subjectNames: Record<Subject, string> = {
-    HTML: 'HTML',
-    CSS: 'Basic CSS',
-    Excel: 'Microsoft Excel',
+    HTML: track === 'advanced' ? 'Advanced HTML5' : 'HTML',
+    CSS: track === 'advanced' ? 'Advanced CSS3' : 'Basic CSS',
+    Excel: track === 'advanced' ? 'Advanced Excel Logic' : 'Microsoft Excel',
   };
 
   const subjectBreakdown: Record<Subject, SubjectResult> = {
@@ -136,11 +138,12 @@ export function evaluateExam(
   return {
     studentName: trimmedName,
     totalScore,
-    maxScore: EXAM_QUESTIONS.length,
+    maxScore: questionsBank.length,
     percentage,
     correctCount,
     incorrectCount,
     unansweredCount,
+    track,
     subjectBreakdown,
     performanceFeedback: getPerformanceFeedback(percentage),
     submittedAt: new Date().toISOString(),

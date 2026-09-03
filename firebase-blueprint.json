@@ -1,0 +1,39 @@
+{
+  "version": "1.0",
+  "collections": {
+    "users": {
+      "description": "User profiles for students taking the skills assessment.",
+      "fields": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string", "description": "Candidate full name" },
+        "email": { "type": "string", "description": "Candidate email address" },
+        "createdAt": { "type": "string", "description": "Account creation ISO timestamp" },
+        "lastLoginAt": { "type": "string", "description": "Last sign in ISO timestamp" },
+        "totalAttempts": { "type": "number", "description": "Total count of exam attempts" },
+        "highestScore": { "type": "number", "description": "Highest score achieved across all attempts" },
+        "highestPercentage": { "type": "number", "description": "Highest percentage achieved" },
+        "hasPassed": { "type": "boolean", "description": "Whether user achieved 60%+ in any attempt" }
+      },
+      "subcollections": {
+        "exam_attempts": {
+          "description": "Historical records of each exam attempt completed by the user.",
+          "fields": {
+            "attemptId": { "type": "string", "description": "Unique identifier for this exam attempt" },
+            "userId": { "type": "string", "description": "Candidate UID" },
+            "studentName": { "type": "string", "description": "Candidate Name on transcript" },
+            "totalScore": { "type": "number", "description": "Score out of 60" },
+            "maxScore": { "type": "number", "description": "Maximum possible score (60)" },
+            "percentage": { "type": "number", "description": "Percentage score (0-100)" },
+            "correctCount": { "type": "number", "description": "Number of correct questions" },
+            "incorrectCount": { "type": "number", "description": "Number of incorrect questions" },
+            "unansweredCount": { "type": "number", "description": "Number of unanswered questions" },
+            "subjectBreakdown": { "type": "map", "description": "Breakdown scores per subject (HTML, CSS, Excel)" },
+            "performanceFeedback": { "type": "string", "description": "Automated performance evaluation feedback" },
+            "submittedAt": { "type": "string", "description": "ISO timestamp of exam completion" },
+            "answers": { "type": "map", "description": "Candidate selected answers mapping" }
+          }
+        }
+      }
+    }
+  }
+}

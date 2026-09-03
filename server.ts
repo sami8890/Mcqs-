@@ -1,9 +1,9 @@
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { EXAM_QUESTIONS, getClientQuestions } from './src/data/questions';
+import { EXAM_QUESTIONS, getClientQuestions, getQuestionsForTrack } from './src/data/questions';
 import { evaluateExam } from './src/utils/scoring';
-import { OptionKey } from './src/types';
+import { OptionKey, ExamTrack } from './src/types';
 
 async function startServer() {
   const app = express();
@@ -21,11 +21,14 @@ async function startServer() {
   });
 
   // API Route: Get sanitized exam questions (No correct answers sent)
-  app.get('/api/questions', (_req: Request, res: Response) => {
+  app.get('/api/questions', (req: Request, res: Response) => {
     try {
-      const sanitized = getClientQuestions();
+      const trackParam = (req.query.track as string) || 'standard';
+      const track: ExamTrack = trackParam === 'advanced' ? 'advanced' : 'standard';
+      const sanitized = getClientQuestions(track);
       res.json({
         success: true,
+        track,
         total: sanitized.length,
         questions: sanitized,
       });
@@ -69,7 +72,8 @@ async function startServer() {
   // API Route: Submit and evaluate exam with strict server-side validation
   app.post('/api/submit-exam', (req: Request, res: Response): any => {
     try {
-      const { studentName, answers, attemptToken } = req.body;
+      const { studentName, answers, track: rawTrack } = req.body;
+      const track: ExamTrack = rawTrack === 'advanced' ? 'advanced' : 'standard';
 
       // Validate student name
       if (!studentName || typeof studentName !== 'string' || studentName.trim().length === 0) {
@@ -93,7 +97,8 @@ async function startServer() {
 
       const validAnswers: Record<number, OptionKey> = {};
       const validOptions = new Set<string>(['A', 'B', 'C', 'D']);
-      const questionIdSet = new Set(EXAM_QUESTIONS.map(q => q.id));
+      const questionBank = getQuestionsForTrack(track);
+      const questionIdSet = new Set(questionBank.map(q => q.id));
 
       for (const [key, val] of Object.entries(answers)) {
         const qId = Number(key);
@@ -108,7 +113,7 @@ async function startServer() {
       }
 
       // Authoritative server-side evaluation
-      const result = evaluateExam(studentName.trim(), validAnswers);
+      const result = evaluateExam(studentName.trim(), validAnswers, track);
 
       return res.json({
         success: true,

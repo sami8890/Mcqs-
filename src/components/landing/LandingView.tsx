@@ -1,212 +1,193 @@
 import React from 'react';
-import { ArrowRight, Code2, Palette, FileSpreadsheet, CheckCircle, ShieldCheck, Award, Sparkles, BookOpen } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  Zap,
+  Clock,
+  Lock,
+  Sparkles,
+  Layers,
+  ShieldCheck,
+} from 'lucide-react';
 import { motion } from 'motion/react';
+import { useAuth } from '../../context/AuthContext';
+import { AsteroidField } from './AsteroidField';
+import { ExamTrack } from '../../types';
 
 interface LandingViewProps {
   onStartExam: () => void;
+  onOpenAuthModal?: () => void;
+  onNavigateToDashboard?: () => void;
+  selectedTrack?: ExamTrack;
+  onSelectTrack?: (track: ExamTrack) => void;
+  onOpenFeatures?: () => void;
 }
 
-export const LandingView: React.FC<LandingViewProps> = ({ onStartExam }) => {
-  const subjects = [
-    {
-      id: 'html',
-      title: 'HTML',
-      questions: '20 Questions',
-      marks: '20 Marks',
-      desc: 'Elements, Document Structure, Attributes, Tags, Forms & Tables',
-      icon: Code2,
-      codePreview: '<!DOCTYPE html>\n<html>\n  <head><title>Page</title></head>\n  <body><h1>Heading</h1></body>\n</html>',
-      badge: 'Questions 1–20',
-      badgeColor: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-      borderAccent: 'hover:border-amber-500/40',
-    },
-    {
-      id: 'css',
-      title: 'Basic CSS',
-      questions: '20 Questions',
-      marks: '20 Marks',
-      desc: 'Selectors, Properties, Colors, Typography, Spacing, Classes & IDs',
-      icon: Palette,
-      codePreview: '/* Basic Styling */\n.header {\n  color: #10b981;\n  text-align: center;\n  margin: 16px 0;\n}',
-      badge: 'Questions 21–40',
-      badgeColor: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-      borderAccent: 'hover:border-sky-500/40',
-    },
-    {
-      id: 'excel',
-      title: 'Microsoft Excel',
-      questions: '20 Questions',
-      marks: '20 Marks',
-      desc: 'Workbooks, Cells, Formulas, Functions (=SUM, =IF), Sorting & Filters',
-      icon: FileSpreadsheet,
-      codePreview: '=SUM(A1:A5)\n=IF(B2>=40, "Pass", "Fail")\n=F3/K3*100\n[Sort A to Z | Filter Data]',
-      badge: 'Questions 41–60',
-      badgeColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-      borderAccent: 'hover:border-emerald-500/40',
-    },
-  ];
+export const LandingView: React.FC<LandingViewProps> = ({
+  onStartExam,
+  onOpenAuthModal,
+  onNavigateToDashboard,
+  selectedTrack = 'standard',
+  onSelectTrack,
+  onOpenFeatures,
+}) => {
+  const { user } = useAuth();
+  const isAdvanced = selectedTrack === 'advanced';
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] flex flex-col justify-between overflow-hidden">
-      {/* Background Subtle Grid & Ambient Glow */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#10b98108_1px,transparent_1px),linear-gradient(to_bottom,#10b98108_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+    <div className="relative min-h-[calc(100vh-3.5rem)] flex flex-col justify-center items-center overflow-x-hidden bg-[#060B08] px-4 py-8 sm:py-12">
+      {/* Dynamic Meteor Canvas Effects */}
+      <AsteroidField />
 
-      <main className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10 pb-16">
-        {/* Brand Eyebrow */}
+      {/* Ambient Radial Glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[350px] bg-gradient-to-b from-emerald-500/12 via-emerald-600/4 to-transparent blur-3xl pointer-events-none rounded-full" />
+      <div className="absolute inset-0 bg-[radial-gradient(#15261d_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-60 pointer-events-none" />
+
+      {/* Main Centered Content */}
+      <main className="relative z-10 w-full max-w-md flex flex-col items-center text-center">
+        {/* Official Portal Pill */}
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
+          initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="flex justify-center"
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/50 px-3.5 py-1 text-[11px] font-medium text-emerald-300 shadow-sm backdrop-blur-md"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-[#0E1712] px-3.5 py-1 text-xs font-semibold tracking-wider text-emerald-400 uppercase">
-            <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Sami Gabol • Examination Portal</span>
-          </div>
-        </motion.div>
-
-        {/* Hero Title */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mt-6 text-center"
-        >
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-100 uppercase">
-            Final Skills Assessment
-          </h1>
-          <p className="mt-3 text-base sm:text-lg font-medium text-emerald-400/90 tracking-wide">
-            HTML • Basic CSS • Microsoft Excel
-          </p>
-          <p className="mt-4 mx-auto max-w-2xl text-sm sm:text-base text-slate-400 leading-relaxed">
-            Test your knowledge across HTML, Basic CSS, and Microsoft Excel with this 60-question final assessment.
-          </p>
-        </motion.div>
-
-        {/* 3 Strong Stats */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="mt-10 grid grid-cols-3 gap-3 sm:gap-6 max-w-xl mx-auto"
-        >
-          <div className="rounded-xl border border-[#1C2B22] bg-[#0E1612]/90 p-4 sm:p-5 text-center transition-all hover:border-emerald-500/30 shadow-sm">
-            <span className="block text-2xl sm:text-4xl font-extrabold text-slate-100 tracking-tight">
-              60
-            </span>
-            <span className="mt-1 block text-xs sm:text-sm font-medium text-slate-400 uppercase tracking-wide">
-              Questions
-            </span>
-          </div>
-
-          <div className="rounded-xl border border-[#1C2B22] bg-[#0E1612]/90 p-4 sm:p-5 text-center transition-all hover:border-emerald-500/30 shadow-sm">
-            <span className="block text-2xl sm:text-4xl font-extrabold text-emerald-400 tracking-tight">
-              3
-            </span>
-            <span className="mt-1 block text-xs sm:text-sm font-medium text-slate-400 uppercase tracking-wide">
-              Subjects
-            </span>
-          </div>
-
-          <div className="rounded-xl border border-[#1C2B22] bg-[#0E1612]/90 p-4 sm:p-5 text-center transition-all hover:border-emerald-500/30 shadow-sm">
-            <span className="block text-2xl sm:text-4xl font-extrabold text-slate-100 tracking-tight">
-              60
-            </span>
-            <span className="mt-1 block text-xs sm:text-sm font-medium text-slate-400 uppercase tracking-wide">
-              Marks
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Primary CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="mt-8 flex flex-col items-center gap-2.5"
-        >
-          <button
-            id="start-exam-hero-btn"
-            onClick={onStartExam}
-            className="group relative inline-flex items-center gap-3 rounded-xl bg-emerald-500 px-8 py-4 text-sm sm:text-base font-bold text-[#06120B] shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 active:scale-[0.98] transition-all focus:outline-none focus:ring-4 focus:ring-emerald-500/30 cursor-pointer"
-          >
-            <span>START FINAL EXAM</span>
-            <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-          </button>
-          <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Passcode Protected • Requires Instructor Access Key</span>
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
           </span>
+          <span>Official Examination Portal • Sir Sami Gabol</span>
         </motion.div>
 
-        {/* Subject Modules Representation */}
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
+        {/* Main Title */}
+        <motion.h1
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="mt-14 sm:mt-18"
+          transition={{ duration: 0.4, delay: 0.05, ease: 'easeOut' }}
+          className="mt-4 text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white uppercase"
         >
-          <div className="flex items-center justify-between mb-5 px-1">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Exam Curriculum & Modules
-            </h2>
-            <span className="text-xs text-slate-500">1 Mark Per Question • Single Correct Answer</span>
+          Final Skills Assessment
+        </motion.h1>
+
+        {/* Subtitle */}
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1, ease: 'easeOut' }}
+          className="mt-2 text-xs sm:text-sm text-slate-400 max-w-sm leading-relaxed"
+        >
+          60 Technical MCQs • HTML5, CSS3 & Microsoft Excel • Instant Grading & Verified Certificate
+        </motion.p>
+
+        {/* =========================================================================
+            CLEAN ASSESSMENT CARD
+            ========================================================================= */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
+          className="mt-6 w-full rounded-2xl bg-[#0A130E]/90 border border-[#182C20] shadow-2xl backdrop-blur-xl p-4 sm:p-5 relative overflow-hidden"
+        >
+          {/* Subtle Accent Glow */}
+          <div
+            className={`absolute top-0 right-0 w-36 h-36 rounded-full blur-2xl pointer-events-none transition-colors duration-300 ${
+              isAdvanced ? 'bg-sky-500/10' : 'bg-emerald-500/10'
+            }`}
+          />
+
+          {/* Track Switcher Segmented Toggle */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#050A07] border border-[#13231A]">
+            <button
+              type="button"
+              onClick={() => onSelectTrack && onSelectTrack('standard')}
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                !isAdvanced
+                  ? 'bg-emerald-500 text-black shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Award className="h-3.5 w-3.5" />
+              <span>Standard Track</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectTrack && onSelectTrack('advanced')}
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                isAdvanced
+                  ? 'bg-sky-400 text-black shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Advanced Track</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {subjects.map((sub) => {
-              const Icon = sub.icon;
-              return (
-                <div
-                  key={sub.id}
-                  className={`rounded-2xl border border-[#1A261F] bg-[#0C130F]/90 p-5 flex flex-col justify-between transition-all duration-300 ${sub.borderAccent} shadow-sm`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#142018] border border-[#233529]">
-                        <Icon className="h-5 w-5 text-emerald-400" />
-                      </div>
-                      <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${sub.badgeColor}`}>
-                        {sub.badge}
-                      </span>
-                    </div>
+          {/* Subject Modules Strip */}
+          <div className="mt-3.5 py-2 px-3 rounded-xl bg-[#0C1711] border border-[#16271D] flex items-center justify-between text-[11px] text-slate-300">
+            <span className="font-semibold text-slate-200">HTML5 • CSS3 • MS Excel</span>
+            <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">
+              60 MCQs
+            </span>
+          </div>
 
-                    <h3 className="mt-4 text-lg font-bold text-slate-100">{sub.title}</h3>
-                    <p className="mt-1 text-xs text-slate-400 leading-relaxed">{sub.desc}</p>
-                  </div>
+          {/* Primary Action Button */}
+          <div className="mt-3.5 flex items-center gap-2">
+            <button
+              id="start-exam-hero-btn"
+              type="button"
+              onClick={onStartExam}
+              className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl h-11 px-4 text-xs sm:text-sm font-bold uppercase tracking-wide transition-all cursor-pointer active:scale-[0.98] ${
+                isAdvanced
+                  ? 'bg-sky-400 hover:bg-sky-300 text-black shadow-md shadow-sky-500/20'
+                  : 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-md shadow-emerald-500/20'
+              }`}
+            >
+              <Zap className="h-4 w-4 fill-current" />
+              <span>{isAdvanced ? 'Start Advanced Track' : 'Start Standard Track'}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
 
-                  <div className="mt-5">
-                    {/* Safe Code Snippet Window */}
-                    <div className="rounded-lg bg-[#070B09] border border-[#16211A] p-3 text-[11px] font-mono text-emerald-400/90 overflow-x-auto select-none">
-                      <pre className="leading-5 whitespace-pre-wrap">{sub.codePreview}</pre>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between text-xs text-slate-400 pt-3 border-t border-[#16211A]">
-                      <span className="font-semibold text-slate-300">{sub.questions}</span>
-                      <span className="text-emerald-400 font-semibold">{sub.marks}</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {onOpenFeatures && (
+              <button
+                type="button"
+                onClick={onOpenFeatures}
+                title="View syllabus & rules"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl h-11 px-3.5 bg-[#111F17] hover:bg-[#16291F] border border-[#1F3526] text-slate-200 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                <Layers className="h-4 w-4 text-emerald-400" />
+                <span className="hidden xs:inline">Details</span>
+              </button>
+            )}
           </div>
         </motion.div>
 
-        {/* Assessment Integrity Notice */}
+        {/* =========================================================================
+            SPECS BADGES (3 Clean Micro Pills)
+            ========================================================================= */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
-          className="mt-12 rounded-xl border border-[#17231C] bg-[#0A100D] p-4 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-3"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
+          className="mt-5 w-full grid grid-cols-3 gap-2 text-center"
         >
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span>Questions are written in <strong>Roman Urdu</strong> with technical syntax in <strong>English</strong>.</span>
+          <div className="py-2 px-2 rounded-xl bg-[#09130E] border border-[#16271D] flex flex-col items-center justify-center">
+            <Clock className="h-3.5 w-3.5 text-emerald-400 mb-0.5" />
+            <span className="text-[10px] text-slate-400 font-medium">Time Limit</span>
+            <span className="text-[11px] font-bold text-slate-200">2.5 Min / Q</span>
           </div>
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-slate-400" />
-            <span className="text-slate-400">Total duration recommended: 45–60 mins</span>
+
+          <div className="py-2 px-2 rounded-xl bg-[#09130E] border border-[#16271D] flex flex-col items-center justify-center">
+            <Lock className="h-3.5 w-3.5 text-emerald-400 mb-0.5" />
+            <span className="text-[10px] text-slate-400 font-medium">Protection</span>
+            <span className="text-[11px] font-bold text-slate-200">PIN Passcode</span>
+          </div>
+
+          <div className="py-2 px-2 rounded-xl bg-[#09130E] border border-[#16271D] flex flex-col items-center justify-center">
+            <Award className="h-3.5 w-3.5 text-amber-400 mb-0.5" />
+            <span className="text-[10px] text-slate-400 font-medium">Certification</span>
+            <span className="text-[11px] font-bold text-slate-200">Instant PNG</span>
           </div>
         </motion.div>
       </main>

@@ -1,7 +1,7 @@
 /**
  * @license
  * SAMI GABOL — FINAL SKILLS ASSESSMENT
- * Production Examination Portal
+ * Production Examination Portal with Firebase Authentication & Cloud Storage
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -15,17 +15,24 @@ import { ReviewPanel } from './components/review/ReviewPanel';
 import { ResultsDashboard } from './components/results/ResultsDashboard';
 import { SubmitDialog } from './components/quiz/SubmitDialog';
 import { ResetDialog } from './components/quiz/ResetDialog';
+import { UserDashboard } from './components/dashboard/UserDashboard';
+import { AuthModal } from './components/auth/AuthModal';
 import { SessionRecoveryPrompt } from './components/common/SessionRecoveryPrompt';
-import { ClientQuestion, ExamResult, ExamViewMode, OptionKey } from './types';
+import { ClientQuestion, ExamResult, ExamViewMode, OptionKey, ExamTrack } from './types';
 import { getClientQuestions } from './data/questions';
 import { evaluateExam } from './utils/scoring';
 import { Analytics } from '@vercel/analytics/react';
 import { ThemeProvider } from './context/ThemeContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { saveExamAttempt } from './services/examService';
+import { InstructorAdminModal } from './components/admin/InstructorAdminModal';
+import { FeaturesModal } from './components/common/FeaturesModal';
 
 const SESSION_STORAGE_KEY = 'sg_final_skills_assessment_v1';
 
 interface SavedSessionData {
   studentName: string;
+  track?: ExamTrack;
   answers: Record<number, OptionKey>;
   currentIndex: number;
   view: ExamViewMode;
@@ -35,14 +42,23 @@ interface SavedSessionData {
   updatedAt: number;
 }
 
-export default function App() {
-  const [questions, setQuestions] = useState<ClientQuestion[]>(() => getClientQuestions());
+function MainApp() {
+  const { user, userProfile } = useAuth();
+  const [selectedTrack, setSelectedTrack] = useState<ExamTrack>('standard');
+  const [questions, setQuestions] = useState<ClientQuestion[]>(() => getClientQuestions('standard'));
   const [currentView, setCurrentView] = useState<ExamViewMode>('landing');
   const [studentName, setStudentName] = useState<string>('');
   const [answers, setAnswers] = useState<Record<number, OptionKey>>({});
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({});
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [result, setResult] = useState<ExamResult | null>(null);
+  
+  // Auth & Admin Modal State
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
+  const [isFeaturesModalOpen, setIsFeaturesModalOpen] = useState<boolean>(false);
+  const [authReason, setAuthReason] = useState<{ title?: string; message?: string } | null>(null);
+  const [pendingStartExam, setPendingStartExam] = useState<boolean>(false);
 
   // Per-question 150-second (2.5 minutes) timers & locked states
   const [questionTimers, setQuestionTimers] = useState<Record<number, number>>(() => {
@@ -57,15 +73,36 @@ export default function App() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState<boolean>(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState<boolean>(false);
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
 
   const [savedSession, setSavedSession] = useState<SavedSessionData | null>(null);
 
-  // 1. Fetch questions on mount (or rely on instant fallback)
+  // Track selection change handler
+  const handleSelectTrack = (track: ExamTrack) => {
+    setSelectedTrack(track);
+    setQuestions(getClientQuestions(track));
+  };
+
+  // Auto populate studentName from authenticated profile if available
+  useEffect(() => {
+    if (!studentName && (userProfile?.name || user?.displayName)) {
+      setStudentName(userProfile?.name || user?.displayName || '');
+    }
+  }, [userProfile?.name, user?.displayName, studentName]);
+
+  // If user logs in while viewing a newly completed result, auto-save that result to their account
+  useEffect(() => {
+    if (user && result && currentView === 'results') {
+      saveExamAttempt(user.uid, result, answers, user.email || '').catch((err) => {
+        console.warn('Auto-save on auth failed:', err);
+      });
+    }
+  }, [user, result, currentView]);
+
+  // 1. Fetch questions when track or view changes
   useEffect(() => {
     async function loadQuestions() {
       try {
-        const res = await fetch('/api/questions');
+        const res = await fetch(`/api/questions?track=${selectedTrack}`);
         if (res.ok) {
           const data = await res.json();
           if (data.questions && Array.isArray(data.questions) && data.questions.length === 60) {
@@ -77,7 +114,7 @@ export default function App() {
       }
     }
     loadQuestions();
-  }, []);
+  }, [selectedTrack]);
 
   // 2. Check for unfinished session on initial mount
   useEffect(() => {
@@ -87,6 +124,10 @@ export default function App() {
         const parsed: SavedSessionData = JSON.parse(raw);
         if (parsed && parsed.studentName && ['exam', 'review', 'instructions'].includes(parsed.view)) {
           setSavedSession(parsed);
+          if (parsed.track) {
+            setSelectedTrack(parsed.track);
+            setQuestions(getClientQuestions(parsed.track));
+          }
         }
       }
     } catch (e) {
@@ -98,11 +139,14 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [currentView, currentIndex]);
+
+  // Save in-flight test session
   useEffect(() => {
     if (['exam', 'review', 'instructions'].includes(currentView) && studentName) {
       try {
         const sessionData: SavedSessionData = {
           studentName,
+          track: selectedTrack,
           answers,
           currentIndex,
           view: currentView,
@@ -116,7 +160,7 @@ export default function App() {
         console.warn('Session save error:', e);
       }
     }
-  }, [currentView, studentName, answers, currentIndex, questionTimers, lockedQuestions, flaggedQuestions]);
+  }, [currentView, studentName, selectedTrack, answers, currentIndex, questionTimers, lockedQuestions, flaggedQuestions]);
 
   // Session Recovery Handlers
   const handleContinueSavedSession = () => {
@@ -158,7 +202,7 @@ export default function App() {
   const handleSelectOption = useCallback((questionId: number, optionKey: OptionKey) => {
     setLockedQuestions((currLocked) => {
       if (currLocked[questionId]) {
-        return currLocked; // Locked, cannot modify
+        return currLocked;
       }
       setAnswers((prev) => ({
         ...prev,
@@ -194,9 +238,32 @@ export default function App() {
     }));
   }, []);
 
-  // View transition handlers
+  // View transition handlers with MANDATORY login enforcement
   const handleStartExamFlow = () => {
+    if (!user) {
+      setAuthReason({
+        title: 'Candidate Login Required to Take Exam',
+        message: 'Exam start karne se pehle login ya register karna laazmi hai taake aapka score aur certificate hamesha aapke profile me save rahe.',
+      });
+      setPendingStartExam(true);
+      setIsAuthModalOpen(true);
+      return;
+    }
     setCurrentView('name-entry');
+  };
+
+  const handleOpenGeneralAuth = () => {
+    setAuthReason(null);
+    setPendingStartExam(false);
+    setIsAuthModalOpen(true);
+  };
+
+  const handleAuthSuccess = () => {
+    if (pendingStartExam) {
+      setPendingStartExam(false);
+      setAuthReason(null);
+      setCurrentView('name-entry');
+    }
   };
 
   const handleNameContinue = (name: string, _accessKey?: string) => {
@@ -229,58 +296,71 @@ export default function App() {
     setIsSubmitDialogOpen(true);
   };
 
-  // Authoritative Exam Submission
+  // Authoritative Exam Submission & Cloud Save
   const handleConfirmSubmit = async () => {
     setIsSubmitting(true);
-    setSubmissionError(null);
 
     try {
-      // 1. Try server-side authoritative evaluation
-      const response = await fetch('/api/submit-exam', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentName: studentName.trim(),
-          answers,
-          attemptToken: Date.now().toString(),
-        }),
-      });
+      let evaluatedResult: ExamResult | null = null;
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.result) {
-          setResult(data.result);
-          setIsSubmitDialogOpen(false);
-          setCurrentView('results');
-          try {
-            sessionStorage.removeItem(SESSION_STORAGE_KEY);
-          } catch {
-            // ignore
+      // 1. Try server-side authoritative evaluation
+      try {
+        const response = await fetch('/api/submit-exam', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            studentName: studentName.trim() || (userProfile?.name || 'Candidate'),
+            answers,
+            track: selectedTrack,
+            attemptToken: Date.now().toString(),
+          }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.result) {
+            evaluatedResult = data.result;
           }
-          return;
+        }
+      } catch (e) {
+        console.warn('Server evaluate error, fallback to client:', e);
+      }
+
+      // 2. Fallback to client scoring if server not reached
+      if (!evaluatedResult) {
+        evaluatedResult = evaluateExam(
+          studentName.trim() || (userProfile?.name || 'Candidate'),
+          answers,
+          selectedTrack
+        );
+      }
+
+      setResult(evaluatedResult);
+      setIsSubmitDialogOpen(false);
+      setCurrentView('results');
+
+      // 3. Save to Firestore if user is authenticated
+      if (user && evaluatedResult) {
+        try {
+          await saveExamAttempt(user.uid, evaluatedResult, answers, user.email || '');
+        } catch (dbErr) {
+          console.warn('Could not save to Firestore immediately:', dbErr);
         }
       }
 
-      // 2. Fallback to client-side scoring if server endpoint unavailable
-      const evaluated = evaluateExam(studentName.trim(), answers);
-      setResult(evaluated);
-      setIsSubmitDialogOpen(false);
-      setCurrentView('results');
       try {
         sessionStorage.removeItem(SESSION_STORAGE_KEY);
       } catch {
         // ignore
       }
     } catch (error) {
-      console.warn('Network error, falling back to secure client evaluation:', error);
-      const evaluated = evaluateExam(studentName.trim(), answers);
+      console.warn('Evaluation submission error:', error);
+      const evaluated = evaluateExam(studentName.trim() || 'Candidate', answers, selectedTrack);
       setResult(evaluated);
       setIsSubmitDialogOpen(false);
       setCurrentView('results');
-      try {
-        sessionStorage.removeItem(SESSION_STORAGE_KEY);
-      } catch {
-        // ignore
+      if (user) {
+        saveExamAttempt(user.uid, evaluated, answers, user.email || '').catch(() => {});
       }
     } finally {
       setIsSubmitting(false);
@@ -327,6 +407,12 @@ export default function App() {
     setCurrentView('landing');
   };
 
+  // View a specific past attempt from dashboard
+  const handleViewAttemptDetails = (pastResult: ExamResult) => {
+    setResult(pastResult);
+    setCurrentView('results');
+  };
+
   const answeredCount = Object.keys(answers).length;
 
   return (
@@ -337,12 +423,19 @@ export default function App() {
         studentName={studentName}
         answeredCount={answeredCount}
         totalQuestions={questions.length}
+        selectedTrack={selectedTrack}
+        onSelectTrack={handleSelectTrack}
         onNavigateToReview={currentView === 'exam' ? handleOpenReview : undefined}
         onResetExam={
           ['exam', 'review'].includes(currentView)
             ? () => setIsResetDialogOpen(true)
             : undefined
         }
+        onOpenAuthModal={handleOpenGeneralAuth}
+        onNavigateToDashboard={() => setCurrentView('dashboard')}
+        onNavigateToLanding={() => setCurrentView('landing')}
+        onOpenAdmin={() => setIsAdminModalOpen(true)}
+        onOpenFeatures={() => setIsFeaturesModalOpen(true)}
       />
 
       {/* Main Content Area */}
@@ -362,7 +455,14 @@ export default function App() {
 
         {/* View Switcher */}
         {currentView === 'landing' && (
-          <LandingView onStartExam={handleStartExamFlow} />
+          <LandingView
+            selectedTrack={selectedTrack}
+            onSelectTrack={handleSelectTrack}
+            onStartExam={handleStartExamFlow}
+            onOpenAuthModal={handleOpenGeneralAuth}
+            onNavigateToDashboard={() => setCurrentView('dashboard')}
+            onOpenFeatures={() => setIsFeaturesModalOpen(true)}
+          />
         )}
 
         {currentView === 'name-entry' && (
@@ -414,12 +514,32 @@ export default function App() {
         )}
 
         {currentView === 'results' && result && (
-          <ResultsDashboard result={result} onRetakeExam={handleRetakeExam} />
+          <ResultsDashboard
+            result={result}
+            onRetakeExam={handleRetakeExam}
+            onNavigateToDashboard={() => setCurrentView('dashboard')}
+            onOpenAuthModal={handleOpenGeneralAuth}
+          />
+        )}
+
+        {currentView === 'dashboard' && (
+          <UserDashboard
+            onStartExam={handleStartExamFlow}
+            onViewAttemptDetails={handleViewAttemptDetails}
+            onLogout={() => setCurrentView('landing')}
+          />
         )}
       </div>
 
       {/* Footer */}
-      <Footer />
+      <Footer onOpenAdmin={() => setIsAdminModalOpen(true)} />
+
+      {/* Instructor Admin Hub Modal */}
+      <InstructorAdminModal
+        isOpen={isAdminModalOpen}
+        onClose={() => setIsAdminModalOpen(false)}
+        currentUserEmail={user?.email || ''}
+      />
 
       {/* Submit Confirmation Dialog */}
       <SubmitDialog
@@ -439,8 +559,40 @@ export default function App() {
         onConfirmReset={handleConfirmReset}
       />
 
+      {/* Candidate Auth Modal */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        reasonTitle={authReason?.title}
+        reasonMessage={authReason?.message}
+        onClose={() => {
+          setIsAuthModalOpen(false);
+          setPendingStartExam(false);
+          setAuthReason(null);
+        }}
+        onSuccess={handleAuthSuccess}
+      />
+
+      {/* Features & Syllabus Showcase Modal */}
+      <FeaturesModal
+        isOpen={isFeaturesModalOpen}
+        onClose={() => setIsFeaturesModalOpen(false)}
+        selectedTrack={selectedTrack}
+        onSelectTrack={handleSelectTrack}
+        onStartExam={handleStartExamFlow}
+      />
+
       {/* Vercel Web Analytics */}
       <Analytics />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <MainApp />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
