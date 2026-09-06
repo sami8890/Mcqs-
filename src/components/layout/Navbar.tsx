@@ -2,11 +2,7 @@ import React, { useState } from 'react';
 import {
   ShieldCheck,
   BookOpen,
-  User,
   RotateCcw,
-  LogIn,
-  LayoutDashboard,
-  LogOut,
   ShieldAlert,
   Sparkles,
   Award,
@@ -14,12 +10,10 @@ import {
   Menu,
   X,
   ChevronRight,
-  Flame,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ExamViewMode, ExamTrack } from '../../types';
 import { ThemeSwitcher } from '../common/ThemeSwitcher';
-import { useAuth } from '../../context/AuthContext';
 
 interface NavbarProps {
   currentView: ExamViewMode;
@@ -46,16 +40,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSelectTrack,
   onNavigateToReview,
   onResetExam,
-  onOpenAuthModal,
-  onNavigateToDashboard,
   onNavigateToLanding,
   onOpenAdmin,
   onOpenFeatures,
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { user, userProfile, logout } = useAuth();
-  const displayName = userProfile?.name || user?.displayName || user?.email?.split('@')[0] || 'Candidate';
-  const isInstructor = user?.email === 'samigabol12@gmail.com';
+  const isInstructor = false;
 
   const closeMenu = () => setIsMobileMenuOpen(false);
 
@@ -199,48 +189,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
           )}
-
-          {/* User Sign In / Dashboard Controls */}
-          {currentView !== 'exam' && (
-            <div className="flex items-center gap-1.5">
-              {user ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    id="navbar-dashboard-btn"
-                    onClick={onNavigateToDashboard}
-                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer border ${
-                      currentView === 'dashboard'
-                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-                        : 'bg-[#121A16] border-[#1F2D25] text-slate-300 hover:text-slate-100 hover:border-emerald-500/30'
-                    }`}
-                  >
-                    <LayoutDashboard className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>My Records</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => logout()}
-                    title="Sign Out"
-                    className="p-1.5 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-colors cursor-pointer"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  id="navbar-login-btn"
-                  onClick={onOpenAuthModal}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold px-3 py-1 text-xs transition-all shadow-sm cursor-pointer"
-                >
-                  <LogIn className="h-3.5 w-3.5" />
-                  <span>Candidate Sign In</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         {/* =========================================================================
@@ -317,48 +265,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               transition={{ duration: 0.18, ease: 'easeOut' }}
               className="absolute left-0 right-0 top-full z-50 border-b border-[#1A2620] bg-[#090E0B] shadow-2xl p-4 md:hidden text-slate-200 flex flex-col gap-3.5 max-h-[85vh] overflow-y-auto"
             >
-              {/* User Identity / Sign In Status Bar */}
-              <div className="p-3 rounded-xl bg-[#0F1813] border border-[#1B2B20] flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                    <User className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block text-xs font-bold text-white truncate">
-                      {user ? displayName : 'Candidate Guest'}
-                    </span>
-                    <span className="block text-[10px] text-slate-400 truncate">
-                      {user ? user.email : 'Sign in to save attempt history'}
-                    </span>
-                  </div>
-                </div>
-
-                {user ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      logout();
-                      closeMenu();
-                    }}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
-                    title="Sign Out"
-                  >
-                    <LogOut className="h-4 w-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenAuthModal && onOpenAuthModal();
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-500 text-black text-xs font-bold shrink-0 shadow-sm"
-                  >
-                    Sign In
-                  </button>
-                )}
-              </div>
-
               {/* Track Selector Section */}
               {onSelectTrack && (
                 <div className="space-y-1.5">
@@ -425,23 +331,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <div className="flex items-center gap-2">
                       <Layers className="h-4 w-4 text-emerald-400" />
                       <span>Features & Syllabus Hub</span>
-                    </div>
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
-                  </button>
-                )}
-
-                {user && onNavigateToDashboard && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onNavigateToDashboard();
-                    }}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl bg-[#0E1712] hover:bg-[#14221A] border border-[#18261E] text-slate-200 text-xs font-semibold transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <LayoutDashboard className="h-4 w-4 text-emerald-400" />
-                      <span>My Exam History & Certificates</span>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
                   </button>

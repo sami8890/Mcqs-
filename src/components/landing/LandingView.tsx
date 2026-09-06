@@ -10,7 +10,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useAuth } from '../../context/AuthContext';
 import { AsteroidField } from './AsteroidField';
 import { ExamTrack } from '../../types';
 
@@ -25,13 +24,10 @@ interface LandingViewProps {
 
 export const LandingView: React.FC<LandingViewProps> = ({
   onStartExam,
-  onOpenAuthModal,
-  onNavigateToDashboard,
   selectedTrack = 'standard',
   onSelectTrack,
   onOpenFeatures,
 }) => {
-  const { user } = useAuth();
   const isAdvanced = selectedTrack === 'advanced';
 
   return (

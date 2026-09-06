@@ -6,7 +6,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from './components/layout/Navbar';
-import { Footer } from './components/layout/Footer';
 import { LandingView } from './components/landing/LandingView';
 import { NameEntryView } from './components/entry/NameEntryView';
 import { InstructionsView } from './components/instructions/InstructionsView';
@@ -16,7 +15,6 @@ import { ResultsDashboard } from './components/results/ResultsDashboard';
 import { SubmitDialog } from './components/quiz/SubmitDialog';
 import { ResetDialog } from './components/quiz/ResetDialog';
 import { UserDashboard } from './components/dashboard/UserDashboard';
-import { AuthModal } from './components/auth/AuthModal';
 import { SessionRecoveryPrompt } from './components/common/SessionRecoveryPrompt';
 import { ClientQuestion, ExamResult, ExamViewMode, OptionKey, ExamTrack } from './types';
 import { getClientQuestions } from './data/questions';
@@ -53,12 +51,9 @@ function MainApp() {
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [result, setResult] = useState<ExamResult | null>(null);
   
-  // Auth & Admin Modal State
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  // Admin & Features Modal State
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [isFeaturesModalOpen, setIsFeaturesModalOpen] = useState<boolean>(false);
-  const [authReason, setAuthReason] = useState<{ title?: string; message?: string } | null>(null);
-  const [pendingStartExam, setPendingStartExam] = useState<boolean>(false);
 
   // Per-question 150-second (2.5 minutes) timers & locked states
   const [questionTimers, setQuestionTimers] = useState<Record<number, number>>(() => {
@@ -238,32 +233,9 @@ function MainApp() {
     }));
   }, []);
 
-  // View transition handlers with MANDATORY login enforcement
+  // Direct exam flow without login requirement
   const handleStartExamFlow = () => {
-    if (!user) {
-      setAuthReason({
-        title: 'Candidate Login Required to Take Exam',
-        message: 'Exam start karne se pehle login ya register karna laazmi hai taake aapka score aur certificate hamesha aapke profile me save rahe.',
-      });
-      setPendingStartExam(true);
-      setIsAuthModalOpen(true);
-      return;
-    }
     setCurrentView('name-entry');
-  };
-
-  const handleOpenGeneralAuth = () => {
-    setAuthReason(null);
-    setPendingStartExam(false);
-    setIsAuthModalOpen(true);
-  };
-
-  const handleAuthSuccess = () => {
-    if (pendingStartExam) {
-      setPendingStartExam(false);
-      setAuthReason(null);
-      setCurrentView('name-entry');
-    }
   };
 
   const handleNameContinue = (name: string, _accessKey?: string) => {
@@ -339,10 +311,12 @@ function MainApp() {
       setIsSubmitDialogOpen(false);
       setCurrentView('results');
 
-      // 3. Save to Firestore if user is authenticated
-      if (user && evaluatedResult) {
+      // 3. Save to Firestore for verified candidate records
+      if (evaluatedResult) {
         try {
-          await saveExamAttempt(user.uid, evaluatedResult, answers, user.email || '');
+          const candidateUid = user?.uid || `candidate_${Date.now()}`;
+          const cleanEmail = user?.email || `${studentName.trim().toLowerCase().replace(/[^a-z0-9]/g, '') || 'student'}@portal.local`;
+          await saveExamAttempt(candidateUid, evaluatedResult, answers, cleanEmail);
         } catch (dbErr) {
           console.warn('Could not save to Firestore immediately:', dbErr);
         }
@@ -359,8 +333,10 @@ function MainApp() {
       setResult(evaluated);
       setIsSubmitDialogOpen(false);
       setCurrentView('results');
-      if (user) {
-        saveExamAttempt(user.uid, evaluated, answers, user.email || '').catch(() => {});
+      if (evaluated) {
+        const candidateUid = user?.uid || `candidate_${Date.now()}`;
+        const cleanEmail = user?.email || `${studentName.trim().toLowerCase().replace(/[^a-z0-9]/g, '') || 'student'}@portal.local`;
+        saveExamAttempt(candidateUid, evaluated, answers, cleanEmail).catch(() => {});
       }
     } finally {
       setIsSubmitting(false);
@@ -431,8 +407,6 @@ function MainApp() {
             ? () => setIsResetDialogOpen(true)
             : undefined
         }
-        onOpenAuthModal={handleOpenGeneralAuth}
-        onNavigateToDashboard={() => setCurrentView('dashboard')}
         onNavigateToLanding={() => setCurrentView('landing')}
         onOpenAdmin={() => setIsAdminModalOpen(true)}
         onOpenFeatures={() => setIsFeaturesModalOpen(true)}
@@ -459,8 +433,6 @@ function MainApp() {
             selectedTrack={selectedTrack}
             onSelectTrack={handleSelectTrack}
             onStartExam={handleStartExamFlow}
-            onOpenAuthModal={handleOpenGeneralAuth}
-            onNavigateToDashboard={() => setCurrentView('dashboard')}
             onOpenFeatures={() => setIsFeaturesModalOpen(true)}
           />
         )}
@@ -517,8 +489,6 @@ function MainApp() {
           <ResultsDashboard
             result={result}
             onRetakeExam={handleRetakeExam}
-            onNavigateToDashboard={() => setCurrentView('dashboard')}
-            onOpenAuthModal={handleOpenGeneralAuth}
           />
         )}
 
@@ -530,9 +500,6 @@ function MainApp() {
           />
         )}
       </div>
-
-      {/* Footer */}
-      <Footer onOpenAdmin={() => setIsAdminModalOpen(true)} />
 
       {/* Instructor Admin Hub Modal */}
       <InstructorAdminModal
@@ -557,19 +524,6 @@ function MainApp() {
         isOpen={isResetDialogOpen}
         onCancel={() => setIsResetDialogOpen(false)}
         onConfirmReset={handleConfirmReset}
-      />
-
-      {/* Candidate Auth Modal */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        reasonTitle={authReason?.title}
-        reasonMessage={authReason?.message}
-        onClose={() => {
-          setIsAuthModalOpen(false);
-          setPendingStartExam(false);
-          setAuthReason(null);
-        }}
-        onSuccess={handleAuthSuccess}
       />
 
       {/* Features & Syllabus Showcase Modal */}
